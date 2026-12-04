@@ -1,0 +1,480 @@
+
+        <!DOCTYPE html>
+        <html lang="ja">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Claude - Morning AI Briefing</title>
+            <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+            
+        <style>
+            :root {
+                --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+                --card-bg: rgba(255, 255, 255, 0.03);
+                --card-border: rgba(255, 255, 255, 0.08);
+                --text-main: #f8fafc;
+                --text-muted: #94a3b8;
+                --accent-color: #38bdf8;
+                --accent-gradient: linear-gradient(90deg, #38bdf8, #818cf8);
+            }
+            body { margin: 0; padding: 0; background: var(--bg-gradient); color: var(--text-main); font-family: 'Outfit', 'Noto Sans JP', sans-serif; min-height: 100vh; }
+            .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+            header { text-align: center; margin-bottom: 60px; animation: fadeInDown 0.8s ease-out; }
+            h1 { font-size: 3rem; font-weight: 800; margin: 0; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; }
+            .subtitle { color: var(--text-muted); font-size: 1.1rem; margin-top: 10px; }
+            
+            /* 基本グリッド（個別ページの記事一覧用） */
+            .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 30px; }
+            
+            /* ポータルページ専用のグリッド（PCではカードを中央に寄せて大きく見せる） */
+            .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; max-width: 1000px; margin: 0 auto; }
+            
+            .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 30px; backdrop-filter: blur(10px); transition: transform 0.3s ease, box-shadow 0.3s ease; display: flex; flex-direction: column; text-decoration: none; color: var(--text-main); }
+            .card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); border-color: rgba(56, 189, 248, 0.3); }
+            .portal-card-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 10px; color: var(--accent-color); }
+            .portal-card-count { font-size: 1rem; color: var(--text-muted); }
+            .article-title { font-size: 1.3rem; font-weight: 600; margin: 0 0 15px 0; line-height: 1.5; }
+            .article-title a { color: var(--text-main); text-decoration: none; transition: color 0.2s; }
+            .article-title a:hover { color: var(--accent-color); }
+            .ai-section { background: rgba(0, 0, 0, 0.2); border-radius: 12px; padding: 20px; margin-top: 15px; border-left: 4px solid var(--accent-color); }
+            .ai-label { font-size: 0.8rem; text-transform: uppercase; color: var(--accent-color); margin-bottom: 8px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+            .ai-content { font-size: 0.95rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 15px; }
+            .ai-content:last-child { margin-bottom: 0; }
+            .meta { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; }
+            .back-btn { display: inline-block; padding: 12px 24px; background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text-main); text-decoration: none; margin-bottom: 30px; transition: all 0.3s; font-weight: 600; }
+            .back-btn:hover { background: rgba(255,255,255,0.1); transform: translateX(-5px); border-color: var(--accent-color); }
+            
+            /* ✨ サムネイル画像のスタイル（大きく見やすく調整） */
+            .thumbnail-icon { width: 120px; height: 120px; margin-bottom: 20px; border-radius: 25px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.1); object-fit: cover; }
+            .thumbnail-icon-small { width: 60px; height: 60px; vertical-align: middle; border-radius: 15px; margin-right: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); object-fit: cover; }
+            
+            /* ✨ レスポンシブ対応（スマホ・タブレット向け最適化） */
+            @media (max-width: 768px) {
+                .grid { grid-template-columns: 1fr; gap: 20px; }
+                .portal-grid { grid-template-columns: 1fr; gap: 20px; }
+                h1 { font-size: 2rem !important; }
+                .card { padding: 20px; }
+                .thumbnail-icon { width: 90px; height: 90px; }
+                .thumbnail-icon-small { width: 40px; height: 40px; }
+            }
+            
+            /* ✨ Newバッジのスタイル */
+            .badge-new {
+                display: inline-block;
+                background: linear-gradient(135deg, #f43f5e, #fb923c);
+                color: white;
+                font-size: 0.75rem;
+                font-weight: 800;
+                padding: 3px 8px;
+                border-radius: 12px;
+                margin-left: 10px;
+                vertical-align: middle;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                box-shadow: 0 0 10px rgba(244, 63, 94, 0.5);
+                animation: pulseBadge 2s infinite;
+            }
+            
+            /* ✨ 新着カード専用の光る演出（2.5秒でスッと消える！） */
+            .card-new-highlight {
+                animation: newCardFlash 2.5s ease-out forwards;
+            }
+
+            @keyframes pulseBadge {
+                0% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+                50% { transform: scale(1.05); box-shadow: 0 0 15px rgba(244,63,94,0.8); }
+                100% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+            }
+
+            @keyframes newCardFlash {
+                0% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); }
+                15% { box-shadow: 0 0 30px rgba(56, 189, 248, 0.6); border-color: rgba(56, 189, 248, 1); transform: translateY(-3px); }
+                80% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.3); border-color: rgba(56, 189, 248, 0.5); transform: translateY(-1px); }
+                100% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); transform: translateY(0); }
+            }
+
+            /* ✨ フローティング目安箱のスタイル */
+            .feedback-btn {
+                position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px;
+                background: linear-gradient(135deg, #38bdf8, #818cf8); border-radius: 50%;
+                display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: white;
+                box-shadow: 0 5px 20px rgba(56, 189, 248, 0.4); cursor: pointer;
+                transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1000;
+            }
+            .feedback-btn:hover { transform: scale(1.1) translateY(-5px); box-shadow: 0 8px 25px rgba(56, 189, 248, 0.6); }
+
+            .feedback-modal {
+                display: none; position: fixed; bottom: 100px; right: 30px; width: 320px;
+                background: rgba(30, 41, 59, 0.95); backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 20px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); z-index: 1000;
+                animation: fadeInDown 0.3s ease-out reverse;
+            }
+            .feedback-modal.active { display: block; animation: fadeInDown 0.3s ease-out; }
+            .feedback-modal h3 { margin-top: 0; color: white; font-size: 1.2rem; margin-bottom: 15px; }
+            .feedback-modal textarea {
+                width: 100%; height: 100px; background: rgba(0, 0, 0, 0.3);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: white;
+                padding: 10px; font-size: 0.9rem; resize: none; margin-bottom: 15px; box-sizing: border-box;
+            }
+            .feedback-modal button {
+                width: 100%; padding: 10px; background: var(--accent-color); color: #0f172a;
+                border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background 0.2s;
+            }
+            .feedback-modal button:hover { background: white; }
+
+            @keyframes fadeInDown { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        </style>
+    
+        </head>
+        <body>
+            <div class="container">
+                <a href="index.html" class="back-btn">⬅ トップポータルへ戻る</a>
+                <header>
+                    <h1 style="font-size: 2.5rem; letter-spacing: 0; display: flex; align-items: center; justify-content: center;">
+                        <img src="../../../../../assets/images/claude.png" class="thumbnail-icon-small" alt="Claude">
+                        Claude
+                    </h1>
+                    <div style="font-size: 1.1rem; color: var(--accent-color); margin-top: 10px; font-weight: bold;">
+                        Evening Wrap-up (2026-12-04 19:52)
+                    </div>
+                    <div class="subtitle">AIが厳選・解説する良質な最新ニュース</div>
+                </header>
+                <div class="grid" style="animation: fadeIn 1s ease-out;">
+        
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTE96anRRMlhCZnJiX093bnFwVGVhMV9yR3RELVZ0cUVHWVFpOHhpTUhOQVFtUkk0Tk96Q2lpN2hvVHkzVjlMTDdoSlMtQ3JOVzZzWjNpWVFZZ3M3aHNOYlUyVk44a3VvMmhvc0E?oc=5" target="_blank">自社データセンターでClaudeやChatGPTを運用可能に 「AWS AI Factories」がサービス拡充へ - ITmedia</a></h3>
+                        <div class="meta">📅 2026-12-04 01:41 | 🏢 配信元: <b>ITmedia</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AWS AI Factoriesとは、顧客のオンプレミス環境や閉域網内でAIモデルを動かすためのサービスコンセプトです。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">クラウド利用を前提としつつも、規制産業や機密性を重視する企業からの「オンプレで生成AIを動かしたい」というニーズが高まっています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">オンプレミスでの運用は運用負荷が増大するため、コスト対効果の見極めが重要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMidEFVX3lxTFBIcDNRa2g0YlhJLU1lUEthSEV5TjRaZzlUR0wwQU9XeThXZEtjemo0WGpxUmR5TlpnN2o3NjBjMFdJQmt2aS1Kb3paeG83Ulgyei1uMGxMYlVVcmhYUVBoejE0Y3VFekRSYTJVeDM2XzBwNkVv?oc=5" target="_blank">Claudeを自社データセンターで稼働、運用はAWS 顧客とAWSが決める「条件」とは - ITmedia</a></h3>
+                        <div class="meta">📅 2026-12-03 22:00 | 🏢 配信元: <b>ITmedia</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">クラウドベンダーが提供するAIをオンプレミス環境で稼働させるには、データガバナンスとセキュリティ設定が複雑な合意事項となります。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">データ主権やコンプライアンス要件が厳しい企業に対し、AWS側が運用の柔軟性と管理のバランスを提案するケースが増えています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「運用はAWS」と言いつつも、物理的な場所の制約は残るため、両者の責任分界点を確認する必要があります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMif0FVX3lxTE16R3NKXzEzQzBpN2s1WU9IX2EzUnp6bjRCMFNHVHpkeHdabUNPSEd0SG5ZQkpiVFVkMVFjWkxROUYxT2pxRTdJcFQ5WEtYUWlFY3VINTgzcHE2ME5NS250bHhJeEJlVmt3cTdYbmc2SmtvSGxNTjRXRHZhSDA1S2s?oc=5" target="_blank">Even G2がMuseやGrok Bot対応、『Museメガネ』にして使ってみた Claude CodeやCodexカスタムエージェントも一般解禁 - Yahoo!ニュース</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 09:44 | 🏢 配信元: <b>Yahoo!ニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Claude Codeや外部ツールとの連携により、開発効率化やマルチモーダル（ウェアラブル）なAI利用が進んでいます。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AIエージェントがコマンドを実行したり、ハードウェアと連動してタスクを完遂する実用段階に突入しています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">一般解禁されたツールは検証の宝庫ですが、業務への導入には既存ワークフローとの衝突リスクを伴います。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiU0FVX3lxTFBLdTdPbTROUFVYQ3F1bmJsOEphejdXX0JaLVBzdGV3NU9rLV9EeGlCOEJCaGdYRWs3LTlMWWtXaWlLR3FRcTlLUXZ1ZjdsNkFSaXRr?oc=5" target="_blank">NEC、業務システムをClaude Codeで刷新するSIサービス、コードは脆弱性を診断、作業証跡も記録 - IT Leaders</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 08:44 | 🏢 配信元: <b>IT Leaders</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Claude Codeは、AIがコード生成からテストまでを支援するツールとしてSI現場で注目されています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">従来、人間のコーダーが行っていた脆弱性診断やログの記録を、AIが自動化することで品質担保を試みるSIerが増えています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">工数削減のメリットに対し、AIが生成したコードの「後方保守性」を誰が担保するかが課題です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiU0FVX3lxTE5pOEs3aF9heThLbkprRkJhSjl1VFZtX3pwdnctdUFwSFp2czMxWm1wT3pGbHM3QzhFWWJueExmRFhuN0hZdEhOaGxRN3l1OFRpeXZ3?oc=5" target="_blank">NEC、Claude Codeで基幹刷新支援を12月開始 先行適用で実装・テスト工数約7割減 - ビジネス+IT</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 07:45 | 🏢 配信元: <b>ビジネス+IT</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">基幹システムのリプレイス（刷新）は、コストと期間が膨大になるDX最大の難所です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Claude CodeなどのAIによるコーディング支援が、レガシーシステム刷新の期間を劇的に短縮する可能性が実証され始めています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">7割減という数字は先行事例の好条件である可能性があり、全てのケースで適用できるわけではありません。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMibEFVX3lxTE8zRDRNTlZEMHlDUU1NZ3BqNm9GWWMxMGRjNHZlejFKazNfX1UxMWdOSU0yOTh6ODlOZUV1aGNtOVQ1OTdDcEMwcV8weXJLcXFGdEdvSVlOZU1PUk9KSzdGVjJtY3R3b3ZMdk1fMQ?oc=5" target="_blank">GLM-5.4 対 Claude Opus 5.5：Opus は59点、GLM はゼロ - OrcaRouter</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 06:59 | 🏢 配信元: <b>OrcaRouter</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AIモデルのベンチマーク比較は、モデル選択を行う企業にとって重要な判断材料です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">モデルごとの得意領域が細分化されており、特定のベンチマークで高い評価を得ても、実業務での挙動とは異なる場合があります。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">評価スコア（数字）はあくまで目安であり、特定のベンチマークに最適化されている可能性を考慮すべきです。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiaEFVX3lxTFB6cEhGUUtQaU1mZUxKS01rMUh2a2tvUWlHRl8wZ204UjFxZEh4eThxNlBQMTlVRXZuSW5qRWVCc0pRUDN2T3dlTXFZV1dCOTg0NUFER3FpY1k2Y2hKeG1OQmk1UkttaUg4?oc=5" target="_blank">情報システム・DX推進部門向け｜Claude Codeで進める社内FDE育成の進め方レポート【2026年12月版】 - ニコニコニュース</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 06:15 | 🏢 配信元: <b>ニコニコニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">FDE（フルスタック開発エンジニア）のAI活用スキルは、今後のIT部門の生産性を左右します。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">単にコードを書くエンジニアから、AIをオーケストレーションして製品を完成させるエンジニアへの転換が求められています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">育成レポートは業界標準化の過渡期にあるため、自社の文化に合うかを精査が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiaEFVX3lxTE4zSFdhcHBFd2w3cGNJQjdNRklwdU13SkRYTnFLR2s1NE9SZ2RITkwwem5zRFhvWVYxaEt3MVpkamI4YU1pTmxfMWs4ZHg3S19FREo4OG5UazdVU0t4bDZ2amR5bkx6NUVB?oc=5" target="_blank">厳格なセキュリティ基盤のもとClaude Enterpriseを導入、システム開発においてAI活用を加速 - ニコニコニュース</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 06:15 | 🏢 配信元: <b>ニコニコニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Claude Enterpriseは、企業利用に特化した高セキュリティ・大規模モデル環境です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">これまでセキュリティ懸念で生成AIの活用に踏み切れなかった企業が、エンタープライズプランの登場で急速に導入を進めています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">セキュリティ基盤があっても、従業員による「プロンプト入力内容」へのリテラシー教育は別途必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMi1AFBVV95cUxNWjJaTHNtakdET18zWlhLTUtDS08zblNhdUlnWjdBYlUzeGljSUNUNTFOVjBpT1BOYWRMdzhXaVRHV0x0T0VvR2NGVzVEMnU3enU1SUhzajRaTlZKcU5WZEtsVW0wbnd4OTZEQTlhSjVQbWRxUmd1azVDVF9veWNxQ2pkOXdHbVIyc2tDX29PUFFpVjZaTWRhUGIxd1BVRElyS29fUTF2bm1NRTlmMi1TV1libmc3ekFrcS1PcU5YdkREc3lZSFNQcENVejlWSzRscGNMag?oc=5" target="_blank">Claude、2分間の走行音で車の異常特定 整備工場の診断と一致 - 디지털투데이</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 05:56 | 🏢 配信元: <b>디지털투데이</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">マルチモーダルなAIはテキストだけでなく、音声や映像データから異常検知を行うことが可能です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">専門家の「耳」に頼っていた熟練技能の世界に、AIが音響データ解析を通じて客観的な診断を導入しています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">整備工場での診断と一致した事実は重要ですが、再現性のある汎用モデルにするには学習データの質が課題です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMilAFBVV95cUxPaTVMX1d1VGx2alJndlZIb29sUFFGTFdWU2FFVGM4VUc0NEMybktmR01rU01PdnJOZlczczJYVlVJQmJGZmc2OFlkMFpxcmU5WmJWRWF0NUZMb1hrSnlfV3JjaWlDN0c5TnN6SE5QaHFNcmZGTGpieHA1RGV2TUpIMkZDaG16ZGtJVGdNcFU5eHBQcWdC?oc=5" target="_blank">AnthropicのアモデイCEO「AIは魔法ではない」 AGI論に慎重姿勢 - 디지털투데이</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 05:53 | 🏢 配信元: <b>디지털투데이</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AnthropicのCEOダリオ・アモデイは、AIの能力向上を認めつつも、超知能（AGI）への過度な期待や投機的見解には抑制的です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">シリコンバレーで過熱するAGI競争に対し、倫理的安全性（Safety）を優先する姿勢を維持しています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">CEOの慎重姿勢は、投資家に対するリスクヘッジと、社会的な信頼構築の両側面があると考えられます。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMic0FVX3lxTE8zc210UF9GOEFlSnpMV0Y2UVJVY3p3Tm1qS3FiXzBQdl9LVkstRDFFTk1JNnVtdVJ2Ml9TM1VYa29fSnQwWWFfckJ1ZW9BVHc5ZmlYZUh5QW4xUmtvZjB6VTktT3ZkT0h0UjZ6eHRMbm9pOVU?oc=5" target="_blank">アンソロピックがナスダック100に採用 ANT株は夜間市場で下落 - BeInCrypto</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 05:52 | 🏢 配信元: <b>BeInCrypto</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ナスダック100指数への採用は、企業の市場価値が一定の基準を超えたことを意味します。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Anthropic等のAI企業は莫大な計算資源コストを抱えており、市場評価（株価）の変動は今後の成長戦略に直結します。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">夜間取引での下落は、市場の織り込み済み感や利益確定売りであり、企業の長期的な将来性を否定するものではありません。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMic0FVX3lxTE45VUkyZ2FBcEFMVDJ4b3M3VHFNTkJGOVFGT1JMclB1dDhuc1k5emNOc3g2a3NLR3duRTAxb24xM3dVVWRHV0M3d0J1Uy05czlVOWxxNUFOcjRyWXJlQ0YzV3FLUGpyZnVHYmlfaUh5OFVVOVE?oc=5" target="_blank">SmartsheetがClaude自動接続（auto-connect）に対応ユーザーはClaudeからSmartsheetに即時アクセス可能に - ニコニコニュース</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 05:15 | 🏢 配信元: <b>ニコニコニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Smartsheetはプロジェクト管理や共同作業を効率化するSaaS型プラットフォームです。AIエージェントが外部ツールと直接連携する動きが加速しています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">以前はデータ連携に中間ツールが必要でしたが、最近はLLMが直接APIを叩く「AIエージェント化」がトレンドとなっており、利便性が向上しています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">自動接続は業務効率を劇的に高めますが、セキュリティ設定が適切でない場合、意図しないデータ漏洩リスクがある点に注意が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiXkFVX3lxTE9BUkE4V04tazI0N3VCenQzWnQyU1hFTzZzV1BJNXg5VmN2c1ZRU3dwTTNsTElPNHVkODZIb3hxNldSZEdqZlRaVVhiQkVQaHJEZkFkeVY1UnAyeUwwdWc?oc=5" target="_blank">Anthropic社の「Claude Code」を活用したモダナイゼーションサービスを提供開始 - NEC</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-04 05:03 | 🏢 配信元: <b>NEC</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">レガシーシステム（古い基幹システム）を最新環境へ移行する「モダナイゼーション」には莫大なコストと期間がかかるのが課題です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Anthropicが発表した「Claude Code」は開発フローを自動化するエージェントツールであり、SIer各社がこれを活用した工数削減手法を模索し始めています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">AIによるコード生成は迅速ですが、企業の独自仕様やセキュリティ要件への準拠など、最終的な品質担保には依然として熟練エンジニアの介入が不可欠です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMidEFVX3lxTFBDYUpOOGN5ZE0yU0dkX2EwRC1GS0dWcW5wRkVPcS0zOFdQM3NTN3FzbHZET3RNZVlCUkRUNkxDWDJNdXIxbFZpMWprTFQtUXR0TkVhNGJtV0NwSFhZR3NYWlhCMDQ0d1puNzd2S2tmWGotM1RC?oc=5" target="_blank">GTA 6のPC移植プロジェクト創設者、Claudeの不正利用疑惑で逮捕か 60万ドル（約9,600万円）の損害賠償請求も プロジェクトは終了 - BigGo ファイナンス</a></h3>
+                        <div class="meta">📅 2026-12-04 03:55 | 🏢 配信元: <b>BigGo ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">GTA 6は世界的に注目されているゲームタイトルです。開発元の機密情報は知的財産として厳重に管理されており、不正アクセスは刑事罰の対象となります。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AIツールを利用したスクレイピングや不正アクセス事例が増加しており、プラットフォーム側（Anthropic等）の規約違反と法的リスクの境界線が問われています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">AIを利用した不正行為は発覚後の社会的・法的代償が非常に大きいため、AIの活用範囲における倫理観と法規の再認識が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMidEFVX3lxTE1WVmVvTTVPZ0xGZ1JsQ29nMzY4bHlRamZtQnkxV2hDYTlHODJSdndCZVZjcGZvMTdrdHlxdVlXZ3g3bnM1a2Q4NER3eklPZEk1d0hvOXRtcUpGQzFSWXlqcUJ0YXpIOXBCa3g5OWo3MlgxU0R5?oc=5" target="_blank">金、週間上昇を拡大－ビットコインの暗号化懸念で投資家が安全資産へ - BigGo ファイナンス</a></h3>
+                        <div class="meta">📅 2026-12-04 03:05 | 🏢 配信元: <b>BigGo ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">「金（ゴールド）」はインフレ時や市場不安時の安全資産として知られます。暗号資産の規制や不安定性は資金の逃避先として金を再評価させます。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ビットコイン等の暗号資産は金融商品としての地位を確立しつつありますが、セキュリティリスクや規制の影響を受けやすいという特性が改めて注目されています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">市場の相関関係は常に変化します。暗号資産不安が即座に金へ向かうとは限らず、米ドル金利や地政学的リスクなど複数の要因が絡み合っている点に留意してください。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                </div>
+            </div>
+            
+        <!-- ✨ フローティング目安箱 -->
+        <div class="feedback-btn" onclick="toggleFeedback()">💬</div>
+        <div class="feedback-modal" id="feedbackModal">
+            <h3>💡 ご意見・ご要望（目安箱）</h3>
+            <textarea id="feedbackText" placeholder="ここをもっとこうしてほしい！追加してほしい機能！など、なんでも教えてね。"></textarea>
+            <button onclick="submitFeedback()">送信する 🚀</button>
+        </div>
+        <script>
+        function toggleFeedback() {
+            document.getElementById('feedbackModal').classList.toggle('active');
+        }
+        function submitFeedback() {
+            const text = document.getElementById('feedbackText').value;
+            if(!text.trim()) return alert("メッセージを入力してね！");
+            
+            const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSfckD_xXB-UFb-Zv2FTGAq6PlmUVdCz7Ok-v1Fgm8aClBaYfA/formResponse";
+            const entryId = "entry.565392953";
+            
+            const formData = new FormData();
+            formData.append(entryId, text);
+            
+            // ボタンを「送信中...⏳」にして無効化するオシャレ演出
+            const btn = document.querySelector('.feedback-modal button');
+            const originalText = btn.innerText;
+            btn.innerText = "送信中...⏳";
+            btn.disabled = true;
+            
+            fetch(formUrl, {
+                method: "POST",
+                body: formData,
+                mode: "no-cors"
+            }).then(() => {
+                alert("貴重なご意見ありがとう！\nスプレッドシートへしっかり届けたよ！");
+                document.getElementById('feedbackText').value = "";
+                toggleFeedback();
+            }).catch((err) => {
+                alert("送信中にエラーが発生しちゃった。ネットワーク状況などを確認してみてね！");
+            }).finally(() => {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            });
+        }
+        </script>
+    
+        </body>
+        </html>
+        
