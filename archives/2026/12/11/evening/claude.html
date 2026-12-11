@@ -1,0 +1,480 @@
+
+        <!DOCTYPE html>
+        <html lang="ja">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Claude - Morning AI Briefing</title>
+            <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+            
+        <style>
+            :root {
+                --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+                --card-bg: rgba(255, 255, 255, 0.03);
+                --card-border: rgba(255, 255, 255, 0.08);
+                --text-main: #f8fafc;
+                --text-muted: #94a3b8;
+                --accent-color: #38bdf8;
+                --accent-gradient: linear-gradient(90deg, #38bdf8, #818cf8);
+            }
+            body { margin: 0; padding: 0; background: var(--bg-gradient); color: var(--text-main); font-family: 'Outfit', 'Noto Sans JP', sans-serif; min-height: 100vh; }
+            .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+            header { text-align: center; margin-bottom: 60px; animation: fadeInDown 0.8s ease-out; }
+            h1 { font-size: 3rem; font-weight: 800; margin: 0; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; }
+            .subtitle { color: var(--text-muted); font-size: 1.1rem; margin-top: 10px; }
+            
+            /* 基本グリッド（個別ページの記事一覧用） */
+            .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 30px; }
+            
+            /* ポータルページ専用のグリッド（PCではカードを中央に寄せて大きく見せる） */
+            .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; max-width: 1000px; margin: 0 auto; }
+            
+            .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 30px; backdrop-filter: blur(10px); transition: transform 0.3s ease, box-shadow 0.3s ease; display: flex; flex-direction: column; text-decoration: none; color: var(--text-main); }
+            .card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); border-color: rgba(56, 189, 248, 0.3); }
+            .portal-card-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 10px; color: var(--accent-color); }
+            .portal-card-count { font-size: 1rem; color: var(--text-muted); }
+            .article-title { font-size: 1.3rem; font-weight: 600; margin: 0 0 15px 0; line-height: 1.5; }
+            .article-title a { color: var(--text-main); text-decoration: none; transition: color 0.2s; }
+            .article-title a:hover { color: var(--accent-color); }
+            .ai-section { background: rgba(0, 0, 0, 0.2); border-radius: 12px; padding: 20px; margin-top: 15px; border-left: 4px solid var(--accent-color); }
+            .ai-label { font-size: 0.8rem; text-transform: uppercase; color: var(--accent-color); margin-bottom: 8px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+            .ai-content { font-size: 0.95rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 15px; }
+            .ai-content:last-child { margin-bottom: 0; }
+            .meta { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; }
+            .back-btn { display: inline-block; padding: 12px 24px; background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text-main); text-decoration: none; margin-bottom: 30px; transition: all 0.3s; font-weight: 600; }
+            .back-btn:hover { background: rgba(255,255,255,0.1); transform: translateX(-5px); border-color: var(--accent-color); }
+            
+            /* ✨ サムネイル画像のスタイル（大きく見やすく調整） */
+            .thumbnail-icon { width: 120px; height: 120px; margin-bottom: 20px; border-radius: 25px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.1); object-fit: cover; }
+            .thumbnail-icon-small { width: 60px; height: 60px; vertical-align: middle; border-radius: 15px; margin-right: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); object-fit: cover; }
+            
+            /* ✨ レスポンシブ対応（スマホ・タブレット向け最適化） */
+            @media (max-width: 768px) {
+                .grid { grid-template-columns: 1fr; gap: 20px; }
+                .portal-grid { grid-template-columns: 1fr; gap: 20px; }
+                h1 { font-size: 2rem !important; }
+                .card { padding: 20px; }
+                .thumbnail-icon { width: 90px; height: 90px; }
+                .thumbnail-icon-small { width: 40px; height: 40px; }
+            }
+            
+            /* ✨ Newバッジのスタイル */
+            .badge-new {
+                display: inline-block;
+                background: linear-gradient(135deg, #f43f5e, #fb923c);
+                color: white;
+                font-size: 0.75rem;
+                font-weight: 800;
+                padding: 3px 8px;
+                border-radius: 12px;
+                margin-left: 10px;
+                vertical-align: middle;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                box-shadow: 0 0 10px rgba(244, 63, 94, 0.5);
+                animation: pulseBadge 2s infinite;
+            }
+            
+            /* ✨ 新着カード専用の光る演出（2.5秒でスッと消える！） */
+            .card-new-highlight {
+                animation: newCardFlash 2.5s ease-out forwards;
+            }
+
+            @keyframes pulseBadge {
+                0% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+                50% { transform: scale(1.05); box-shadow: 0 0 15px rgba(244,63,94,0.8); }
+                100% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+            }
+
+            @keyframes newCardFlash {
+                0% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); }
+                15% { box-shadow: 0 0 30px rgba(56, 189, 248, 0.6); border-color: rgba(56, 189, 248, 1); transform: translateY(-3px); }
+                80% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.3); border-color: rgba(56, 189, 248, 0.5); transform: translateY(-1px); }
+                100% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); transform: translateY(0); }
+            }
+
+            /* ✨ フローティング目安箱のスタイル */
+            .feedback-btn {
+                position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px;
+                background: linear-gradient(135deg, #38bdf8, #818cf8); border-radius: 50%;
+                display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: white;
+                box-shadow: 0 5px 20px rgba(56, 189, 248, 0.4); cursor: pointer;
+                transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1000;
+            }
+            .feedback-btn:hover { transform: scale(1.1) translateY(-5px); box-shadow: 0 8px 25px rgba(56, 189, 248, 0.6); }
+
+            .feedback-modal {
+                display: none; position: fixed; bottom: 100px; right: 30px; width: 320px;
+                background: rgba(30, 41, 59, 0.95); backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 20px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); z-index: 1000;
+                animation: fadeInDown 0.3s ease-out reverse;
+            }
+            .feedback-modal.active { display: block; animation: fadeInDown 0.3s ease-out; }
+            .feedback-modal h3 { margin-top: 0; color: white; font-size: 1.2rem; margin-bottom: 15px; }
+            .feedback-modal textarea {
+                width: 100%; height: 100px; background: rgba(0, 0, 0, 0.3);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: white;
+                padding: 10px; font-size: 0.9rem; resize: none; margin-bottom: 15px; box-sizing: border-box;
+            }
+            .feedback-modal button {
+                width: 100%; padding: 10px; background: var(--accent-color); color: #0f172a;
+                border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background 0.2s;
+            }
+            .feedback-modal button:hover { background: white; }
+
+            @keyframes fadeInDown { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        </style>
+    
+        </head>
+        <body>
+            <div class="container">
+                <a href="index.html" class="back-btn">⬅ トップポータルへ戻る</a>
+                <header>
+                    <h1 style="font-size: 2.5rem; letter-spacing: 0; display: flex; align-items: center; justify-content: center;">
+                        <img src="../../../../../assets/images/claude.png" class="thumbnail-icon-small" alt="Claude">
+                        Claude
+                    </h1>
+                    <div style="font-size: 1.1rem; color: var(--accent-color); margin-top: 10px; font-weight: bold;">
+                        Evening Wrap-up (2026-12-11 20:16)
+                    </div>
+                    <div class="subtitle">AIが厳選・解説する良質な最新ニュース</div>
+                </header>
+                <div class="grid" style="animation: fadeIn 1s ease-out;">
+        
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMickFVX3lxTFBESV9IQjlOWlpNWjZLaU1KSFJXeFduQUFaVXlnSnNmd1BKMjZyZzVxSUdvQl9pTUZqQmNPRlFQVjdCQXRfdVdad0pVM21LVy0tQWtET1FkSmlUemFJWXEzMjY3UHJzLUR4eTNxNDJ1c29RQQ?oc=5" target="_blank">もう「AI＝新入社員」の企業も――GeminiのAIエージェント、日本含め提供開始 仕事のやり方はどう変わる？ - ITmedia</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-11 09:00 | 🏢 配信元: <b>ITmedia</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AIエージェントは、指示待ちではなく、目的達成のために複数のタスクを自律的にこなすAIの形態を指します。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AI活用が「チャットツールによる補助」から「定型業務の代行」へとフェーズが移行していることを物語るニュースです。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">新入社員に例えられるAIは「自立」しているように見えますが、あくまで指示範囲内であることを経営層が理解する必要があります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiZEFVX3lxTE9Da2FnWWNDOTJjaVNlRVkzcUUzTDI4elpMYWZxNm90WFlwOEpBT2EwZ3hzT0U2RmRabllwdjVYUUtLWi01RTdSZTNnS2UtLUgwQ3k2Yk1ia2xNVHVXXzZ0R2lndUk?oc=5" target="_blank">アンソロピック、常時稼働AI「Claude Duet」一般提供 日本でも利用可能 - Impress Watch</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-11 05:54 | 🏢 配信元: <b>Impress Watch</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Anthropic社が提供する「Claude」は、高い論理的思考能力と自然な日本語表現で、ビジネス利用が急増しています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AIエージェントの競争はGoogle対Anthropic（とOpenAI）の図式となっており、各社が常時稼働型の利便性を競っています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「常時稼働」が具体的にどのようなサービス形態（常時接続型アプリや専用インスタンス）を指すのか、課金体系の変化を注視すべきです。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiUkFVX3lxTFBtNktZS3F3YmtsTVFCQjhCTFg0RmZad1lhc1c4bXZQNUFhMFhoa1Focng4TTdZY09PYlJRNzNKaFFoZmc1RW9haGZmSFBTdDdUQXc?oc=5" target="_blank">「Claude Duet」が150カ国超で提供開始 待機リストを廃止 - CNET Japan</a></h3>
+                        <div class="meta">📅 2026-12-11 02:56 | 🏢 配信元: <b>CNET Japan</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">先行して提供されていたサービスが待機リストを廃止し一般開放されることは、インフラのキャパシティが整ったことを意味します。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">生成AIブームにおいて、コンピューティングリソース不足によるアクセス制限は長年の障壁でした。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">普及期に入ると、今度はモデルの精度維持やコストパフォーマンスが差別化要因となります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiY0FVX3lxTE50QzRQXzY1Q1VNRlJTbVctcFZmTVFEc2NWMTZZSzBKeWkxSWJ1YmxibmNCcF9WbmIxM3NIalZDT3ZBQUhCcWZRZWcxUXpQRlQ4c09JWjJUV0tsaVVUTGFwbUFWVQ?oc=5" target="_blank">日本最大規模のブランド価値評価調査 「ブランド・ジャパン2027」のノミネートリストを発表 - 日経BPコンサルティング</a><span class="badge-paywall" style="display: inline-block; background: #ef4444; color: white; font-size: 0.75rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">有料記事</span></h3>
+                        <div class="meta">📅 2026-12-11 01:27 | 🏢 配信元: <b>日経BPコンサルティング</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">有料記事のため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">「ブランド・ジャパン」は日本国内で最も定着したブランド価値評価調査の一つで、企業の社会的信頼度を可視化します。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">近年のAI企業の台頭により、テクノロジー企業のランキング変動が激しくなっており、Anthropicなどの名が挙がるか注目されています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">ブランド価値調査は過去の実績や認知に基づくものが多く、技術的なイノベーションスピードとは時間差で反映される傾向があります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiUkFVX3lxTE9SYjQwUGoxM1Vmb0VzeFBnbkZnUVdrTEktSjdpYkk2WmVMUXRZTXp3YTZJN1l0WXdmMnhIUUE3bVVPeTJNN1RNeDJzQkxxRlJIcGc?oc=5" target="_blank">米TIME誌「今年の人」にアモデイ氏 生成AI「Claude」開発のAnthropic CEO - CNET Japan</a></h3>
+                        <div class="meta">📅 2026-12-11 00:05 | 🏢 配信元: <b>CNET Japan</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">TIME誌の「今年の人」は、その年最も影響力を与えた人物が選ばれます。AnthropicのCEOダリオ・アモデイ氏はAI安全性の提唱者として有名です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AIのリスク（安全性）を重視する開発姿勢を貫いたAnthropicの立ち位置が、社会的に高く評価されたことを示しています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">メディアによる人物選出は、AIの技術革新そのものだけでなく、安全性に対する「倫理的な期待」も多分に反映されていると読み解くべきです。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTE14cURoOXFaS0RBcTNRNXVreDYxQWJlOEhaMzBuMGhSMjlOY2dCZUJpRkFYVmk3eXNSMTNpQkpQRW1TRm1YOGFVbE1lWmN4cGZaNC05MjBJOEg0X0ZueUtZTFhIRWpURkpPY2c?oc=5" target="_blank">Anthropic、常時稼働AIエージェント「Claude Duet」の研究プレビューを終了 日本でも有料プランで利用可能に - ITmedia</a></h3>
+                        <div class="meta">📅 2026-12-10 23:27 | 🏢 配信元: <b>ITmedia</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">研究プレビューは実用化前の検証段階であり、そこを脱して有料プランに追加されたことは商業展開が本格化したことを示します。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Anthropicはモデル単体提供から、企業向けツールとしての機能拡充を加速させています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">有料化により、今後は「コスト対効果（ROI）」を重視したシビアな評価が企業ユーザーから下されることになります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiU0FVX3lxTFBzMHhMcm1xUlktWlFqa0xSNHJmNkhZZzRuNVhxUjIyM2JZYkc4V0Q3aS0weFhMYklUVXVxZ0xaenp4VTU0bWpZR3JxN25iTXhpWVFB?oc=5" target="_blank">「Claude」で防犯カメラ映像を解析する--2時間分の動画を3分で検索 - ZDNET Japan</a></h3>
+                        <div class="meta">📅 2026-12-10 21:00 | 🏢 配信元: <b>ZDNET Japan</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Claudeはマルチモーダル能力（テキスト以外の情報を処理する能力）を強化しており、動画データの検索・解析が可能になっています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">テキストAIからスタートしたClaudeが、画像・動画などの構造化されていないデータ解析に進出することで、用途が大幅に拡大しています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「2時間分を3分で」という効率性は魅力的ですが、解析の誤り（ハルシネーション）のリスクがないか、信頼性の検証が重要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMibEFVX3lxTE85a2NSUDJUR19TYkM2RTYxTTBBZGtpU0ZTYXRmcjZoX2ZPMFFxZnVpRVd3V1ZqUVdCWlNvTEU4dzN0NTdibzVSUk9hQTJKcjlYMS1jNUxFb21udDJLbTdOR3A3aW5RUm5ZdDVPNA?oc=5" target="_blank">AWS、Claudeを顧客データセンターで利用可能に AI基盤を構築・運用 - 日経クロステック</a><span class="badge-paywall" style="display: inline-block; background: #ef4444; color: white; font-size: 0.75rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">有料記事</span></h3>
+                        <div class="meta">📅 2026-12-10 20:00 | 🏢 配信元: <b>日経クロステック</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">有料記事のため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">企業が自社のデータセンターでAIを運用する「オンプレミス・AI」は、セキュリティとデータプライバシーの観点から根強い需要があります。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">これまでAWSやAzureなどのクラウド上でのみ提供されていた高性能AIが、プライベート環境で使えるようになることで、金融や医療など規制の厳しい業種への導入が進みます。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">クラウド上よりも運用の複雑性が増すため、導入には高度なIT専門知識が求められます。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTE9qTnVrUGpUVUx5UWJQLWowU3hrYjlWckVTdDlLX0drZ3gwVVFkQkJkelR2V2hkTDY3emkwWmVpWWRwWkNkeDhGblp2UHlodm9ITFR0Vng1cjE0b2hIZzFuMlVNX2xlT0pvSGc?oc=5" target="_blank">10の25乗か26乗か、AI規制巡りAnthropicとトランプ政権が対立 - 日経クロステック</a><span class="badge-paywall" style="display: inline-block; background: #ef4444; color: white; font-size: 0.75rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">有料記事</span></h3>
+                        <div class="meta">📅 2026-12-10 20:00 | 🏢 配信元: <b>日経クロステック</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">有料記事のため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AI開発における計算リソース（10の25乗という数字は計算量や規模の指標と推測される）を巡る規制は、経済安全保障の観点から重要です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">米国政府はAIの軍事転用やリスクを防ぐため、開発規模に対する監視を強めており、Anthropicとの間で開発の「スピード」と「安全性」を巡る対立が続いています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">規制を巡る議論は政治的な意図が強く、技術的な優劣以上に、国家戦略としてのAI覇権争いという側面が強い点に留意が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMidEFVX3lxTE1taWlKdWVBRmhSbV9nQldDLS1NZUpac3VybGFfLWZ6MHhzTU81djFrS2NsNnUtWGh2bTB0b3RYY0NwMHM0SzBURWpwLUxaMDZpZTRXQWU3U2Y3cW8xcE5iSXhUZl94X3lHV19hbVFZcXBTbXVi?oc=5" target="_blank">Anthropic、Claude新モデルの展開拡大を一時停止 内部テストで記録削除・記憶改変が判明 - BigGo ファイナンス</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-11 08:55 | 🏢 配信元: <b>BigGo ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AIモデルの「コンテキストウィンドウ」や「記憶保持」機能において、推論プロセスで過去の情報を誤って削除したり、誤った情報を生成したりする幻覚（ハルシネーション）の制御は最重要課題です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AnthropicはClaude 3.5や3.5 Sonnetなどで高い性能を示してきましたが、モデルの複雑化に伴い、長期記憶の正確性や安全性に関する技術的ハードルが指摘されるようになっていました。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">モデルの展開停止は、競争上の弱点ではなく、AIの安全性（AI Safety）を優先する同社の企業姿勢を示すものとも解釈できます。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMifkFVX3lxTE83ZC1sZUd0d2drYkZOX2Rpc2tTU0VocFZvWWhrODI1UllZb1ZOazgtOGxlZFU5MFBWRTZjR05rQ3lnNzg2ZTgxbGgzQjY2OXNJVTZNeHl3ZW9OVkY3Y0x4d3VZZm9nN2drQzFpX0JHNVV5eW4zLVVFb1pHZ2htZw?oc=5" target="_blank">Anthropic、「Claude」による暗号解読利用を禁止。保護措置を拡充し利用規約を更新 - AIsmiley</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-11 08:47 | 🏢 配信元: <b>AIsmiley</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">暗号解読は国家レベルの安全保障に関わる高度な演算であり、AIが暗号アルゴリズムの脆弱性を突く可能性は、国際的な規制議論の中心となっています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">OpenAIやAnthropicなどの主要AI企業は、AIモデルがサイバー攻撃や兵器開発に悪用されるリスクを防ぐため、段階的に利用規約（AUP）を厳格化しています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「暗号解読」の定義が広範であるため、正当な研究利用まで制限されないよう、規約の透明性が今後のビジネス活用において重要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMie0FVX3lxTE8teGN4MlI0SzItd2p1T2ItVlRxUWxkcVhCTy1zWDd5VS1JUV8tQlg4TGcxSExLYm85RHVTdUl1SHJsbm5raEh1SUxVdlVOdTN2QjRwczItLWhhUC1jQ0JuVFNOcGpZa2I4aUwteFhGWUtBc3JnaDRuYk5Xaw?oc=5" target="_blank">アドビ、Meta の Muse 向けコネクタを提供開始！Claude では画像を手で微調整可能に - CGinterest</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-11 08:31 | 🏢 配信元: <b>CGinterest</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AIによる生成画像は、生成後の微調整が難しい点が課題でした。ツール間のコネクタ提供は、クリエイティブなワークフローにおけるAIの統合を進めるものです。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">MetaのMuseはリアルタイム生成に強みを持つモデルであり、これをAdobe等の既存ツールと連携させる動きが加速しています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「手で微調整」が可能になることで、AI生成物特有の「細部の意図しないズレ」を修正でき、実務レベルの生産性が大きく向上します。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMigAFBVV95cUxQNnI3MmtSN2haSXpNRnRZeVNHeFhwOEYxbF90OEJZQ0JkbHpCU3M0MGFJSW45VUJtQmwzVWhNZW5kY0w5bTRFclR1VDA5Z1RGMnZKeDduUHVxZmpQYTU2bUJkSmdkRHlRUlU5cFRhY2YwTjhuQTZlbG14Z2xYd2k4SQ?oc=5" target="_blank">Claude創設者、馬に餌をやった - 深潮TechFlow</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-11 08:30 | 🏢 配信元: <b>深潮TechFlow</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AI業界のリーダーたちは、その発言一つで株価や世論を動かす影響力を持っており、彼らのプライベートな活動も文脈として注目されます。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Anthropicの創設者であるダリオ・アモデイらは、OpenAIから離脱し、より安全なAI開発を掲げて同社を設立した背景があります。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">テック系メディアにおける「創設者の日常」記事は、市場への影響よりもブランディングや人間味の演出という側面が強いです。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMic0FVX3lxTE53SWFaNUNkRHBKa1ZTRTBZRzNFZV8xY25IeWNrVGZzYTViX245SVVvNXBfaVpTaUlrdG1mSWVXcmJyTC1TQWExbjJOY0doMFZBTVJPRm1ocEtucVVEVi1OMzdvTEtjczlqRG9wVjlJMG1yQWM?oc=5" target="_blank">OpenAIとAnthropic、暗号技術の弱点に関する共同声明を発表。耐量子暗号への移行を前倒しし安全対策強化 - AIsmiley</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-11 07:17 | 🏢 配信元: <b>AIsmiley</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">量子コンピュータの登場により、従来のRSA暗号などが破られるリスク（Q-Day）が懸念されており、耐量子暗号（PQC）への移行が急務です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AI開発におけるリスク管理で競合するOpenAIとAnthropicが共同で声明を出すのは異例であり、技術的脅威の深刻さを物語っています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">耐量子暗号への移行は国家プロジェクト級の課題であり、AI開発企業の連携は社会基盤を守るための協調姿勢といえます。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMijgJBVV95cUxPYWxkbjNyN3RVYTdYUWJqY0l1cTN2SXJ0SXpoaDJJLXo3dlUxdVlUdXdMWllxZWhKOHFWQ3l2d1ptUWJUT2FQWC12NEFxbE8zYUI2UVc2NGN0dHdnYXdva2pOekJ2aHZrODB4aFUzR0RsOW9TT2lILXY3d3h5aFg4NHBJOWI2UjQxcDhaanplLVA2QWliVXh2LVNFNVF5WjRuTVpTaDY1R0g4UlhiSjlfZWhYV2JEUlRPU1NzaWhudHlKMnJSRUpwaW02c3dVMHNRQnZESmUtNkZEd0R5Q3FVNWlkSkJyZEdpTng3eUlzdmRFcV9fWVFZYmk0ZjhvTmtSM1pNdG5IVEp4YkdrZXc?oc=5" target="_blank">Anthropic、「モデル7」の追加配備停止 社内AI統制の限界が浮上 - 디지털투데이</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-11 06:59 | 🏢 配信元: <b>디지털투데이</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AI統制（AIガバナンス）は、モデルの挙動を人間がどこまでコントロールできるかという技術的な限界点に関わっています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">Anthropicは開発プロセスの安全性評価に注力していますが、モデルが高度化するにつれ、ブラックボックス問題による統制困難が顕在化しつつあります。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">特定のモデル配備停止は、開発のスピード重視から安全性重視への戦略転換の可能性を示唆しています。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                </div>
+            </div>
+            
+        <!-- ✨ フローティング目安箱 -->
+        <div class="feedback-btn" onclick="toggleFeedback()">💬</div>
+        <div class="feedback-modal" id="feedbackModal">
+            <h3>💡 ご意見・ご要望（目安箱）</h3>
+            <textarea id="feedbackText" placeholder="ここをもっとこうしてほしい！追加してほしい機能！など、なんでも教えてね。"></textarea>
+            <button onclick="submitFeedback()">送信する 🚀</button>
+        </div>
+        <script>
+        function toggleFeedback() {
+            document.getElementById('feedbackModal').classList.toggle('active');
+        }
+        function submitFeedback() {
+            const text = document.getElementById('feedbackText').value;
+            if(!text.trim()) return alert("メッセージを入力してね！");
+            
+            const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSfckD_xXB-UFb-Zv2FTGAq6PlmUVdCz7Ok-v1Fgm8aClBaYfA/formResponse";
+            const entryId = "entry.565392953";
+            
+            const formData = new FormData();
+            formData.append(entryId, text);
+            
+            // ボタンを「送信中...⏳」にして無効化するオシャレ演出
+            const btn = document.querySelector('.feedback-modal button');
+            const originalText = btn.innerText;
+            btn.innerText = "送信中...⏳";
+            btn.disabled = true;
+            
+            fetch(formUrl, {
+                method: "POST",
+                body: formData,
+                mode: "no-cors"
+            }).then(() => {
+                alert("貴重なご意見ありがとう！\nスプレッドシートへしっかり届けたよ！");
+                document.getElementById('feedbackText').value = "";
+                toggleFeedback();
+            }).catch((err) => {
+                alert("送信中にエラーが発生しちゃった。ネットワーク状況などを確認してみてね！");
+            }).finally(() => {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            });
+        }
+        </script>
+    
+        </body>
+        </html>
+        
