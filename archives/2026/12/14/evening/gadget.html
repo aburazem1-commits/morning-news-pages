@@ -1,0 +1,480 @@
+
+        <!DOCTYPE html>
+        <html lang="ja">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>ガジェット - Morning AI Briefing</title>
+            <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+            
+        <style>
+            :root {
+                --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+                --card-bg: rgba(255, 255, 255, 0.03);
+                --card-border: rgba(255, 255, 255, 0.08);
+                --text-main: #f8fafc;
+                --text-muted: #94a3b8;
+                --accent-color: #38bdf8;
+                --accent-gradient: linear-gradient(90deg, #38bdf8, #818cf8);
+            }
+            body { margin: 0; padding: 0; background: var(--bg-gradient); color: var(--text-main); font-family: 'Outfit', 'Noto Sans JP', sans-serif; min-height: 100vh; }
+            .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+            header { text-align: center; margin-bottom: 60px; animation: fadeInDown 0.8s ease-out; }
+            h1 { font-size: 3rem; font-weight: 800; margin: 0; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; }
+            .subtitle { color: var(--text-muted); font-size: 1.1rem; margin-top: 10px; }
+            
+            /* 基本グリッド（個別ページの記事一覧用） */
+            .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 30px; }
+            
+            /* ポータルページ専用のグリッド（PCではカードを中央に寄せて大きく見せる） */
+            .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; max-width: 1000px; margin: 0 auto; }
+            
+            .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 30px; backdrop-filter: blur(10px); transition: transform 0.3s ease, box-shadow 0.3s ease; display: flex; flex-direction: column; text-decoration: none; color: var(--text-main); }
+            .card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); border-color: rgba(56, 189, 248, 0.3); }
+            .portal-card-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 10px; color: var(--accent-color); }
+            .portal-card-count { font-size: 1rem; color: var(--text-muted); }
+            .article-title { font-size: 1.3rem; font-weight: 600; margin: 0 0 15px 0; line-height: 1.5; }
+            .article-title a { color: var(--text-main); text-decoration: none; transition: color 0.2s; }
+            .article-title a:hover { color: var(--accent-color); }
+            .ai-section { background: rgba(0, 0, 0, 0.2); border-radius: 12px; padding: 20px; margin-top: 15px; border-left: 4px solid var(--accent-color); }
+            .ai-label { font-size: 0.8rem; text-transform: uppercase; color: var(--accent-color); margin-bottom: 8px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+            .ai-content { font-size: 0.95rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 15px; }
+            .ai-content:last-child { margin-bottom: 0; }
+            .meta { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; }
+            .back-btn { display: inline-block; padding: 12px 24px; background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text-main); text-decoration: none; margin-bottom: 30px; transition: all 0.3s; font-weight: 600; }
+            .back-btn:hover { background: rgba(255,255,255,0.1); transform: translateX(-5px); border-color: var(--accent-color); }
+            
+            /* ✨ サムネイル画像のスタイル（大きく見やすく調整） */
+            .thumbnail-icon { width: 120px; height: 120px; margin-bottom: 20px; border-radius: 25px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.1); object-fit: cover; }
+            .thumbnail-icon-small { width: 60px; height: 60px; vertical-align: middle; border-radius: 15px; margin-right: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); object-fit: cover; }
+            
+            /* ✨ レスポンシブ対応（スマホ・タブレット向け最適化） */
+            @media (max-width: 768px) {
+                .grid { grid-template-columns: 1fr; gap: 20px; }
+                .portal-grid { grid-template-columns: 1fr; gap: 20px; }
+                h1 { font-size: 2rem !important; }
+                .card { padding: 20px; }
+                .thumbnail-icon { width: 90px; height: 90px; }
+                .thumbnail-icon-small { width: 40px; height: 40px; }
+            }
+            
+            /* ✨ Newバッジのスタイル */
+            .badge-new {
+                display: inline-block;
+                background: linear-gradient(135deg, #f43f5e, #fb923c);
+                color: white;
+                font-size: 0.75rem;
+                font-weight: 800;
+                padding: 3px 8px;
+                border-radius: 12px;
+                margin-left: 10px;
+                vertical-align: middle;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                box-shadow: 0 0 10px rgba(244, 63, 94, 0.5);
+                animation: pulseBadge 2s infinite;
+            }
+            
+            /* ✨ 新着カード専用の光る演出（2.5秒でスッと消える！） */
+            .card-new-highlight {
+                animation: newCardFlash 2.5s ease-out forwards;
+            }
+
+            @keyframes pulseBadge {
+                0% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+                50% { transform: scale(1.05); box-shadow: 0 0 15px rgba(244,63,94,0.8); }
+                100% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+            }
+
+            @keyframes newCardFlash {
+                0% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); }
+                15% { box-shadow: 0 0 30px rgba(56, 189, 248, 0.6); border-color: rgba(56, 189, 248, 1); transform: translateY(-3px); }
+                80% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.3); border-color: rgba(56, 189, 248, 0.5); transform: translateY(-1px); }
+                100% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); transform: translateY(0); }
+            }
+
+            /* ✨ フローティング目安箱のスタイル */
+            .feedback-btn {
+                position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px;
+                background: linear-gradient(135deg, #38bdf8, #818cf8); border-radius: 50%;
+                display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: white;
+                box-shadow: 0 5px 20px rgba(56, 189, 248, 0.4); cursor: pointer;
+                transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1000;
+            }
+            .feedback-btn:hover { transform: scale(1.1) translateY(-5px); box-shadow: 0 8px 25px rgba(56, 189, 248, 0.6); }
+
+            .feedback-modal {
+                display: none; position: fixed; bottom: 100px; right: 30px; width: 320px;
+                background: rgba(30, 41, 59, 0.95); backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 20px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); z-index: 1000;
+                animation: fadeInDown 0.3s ease-out reverse;
+            }
+            .feedback-modal.active { display: block; animation: fadeInDown 0.3s ease-out; }
+            .feedback-modal h3 { margin-top: 0; color: white; font-size: 1.2rem; margin-bottom: 15px; }
+            .feedback-modal textarea {
+                width: 100%; height: 100px; background: rgba(0, 0, 0, 0.3);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: white;
+                padding: 10px; font-size: 0.9rem; resize: none; margin-bottom: 15px; box-sizing: border-box;
+            }
+            .feedback-modal button {
+                width: 100%; padding: 10px; background: var(--accent-color); color: #0f172a;
+                border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background 0.2s;
+            }
+            .feedback-modal button:hover { background: white; }
+
+            @keyframes fadeInDown { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        </style>
+    
+        </head>
+        <body>
+            <div class="container">
+                <a href="index.html" class="back-btn">⬅ トップポータルへ戻る</a>
+                <header>
+                    <h1 style="font-size: 2.5rem; letter-spacing: 0; display: flex; align-items: center; justify-content: center;">
+                        <img src="../../../../../assets/images/gadget.png" class="thumbnail-icon-small" alt="ガジェット">
+                        ガジェット
+                    </h1>
+                    <div style="font-size: 1.1rem; color: var(--accent-color); margin-top: 10px; font-weight: bold;">
+                        Evening Wrap-up (2026-12-14 18:46)
+                    </div>
+                    <div class="subtitle">AIが厳選・解説する良質な最新ニュース</div>
+                </header>
+                <div class="grid" style="animation: fadeIn 1s ease-out;">
+        
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTE5neF80TEUyN2h1d3o4aUc2NHFtbm1lQkx6OFUyWmpxZFhjcXVlM0xOYXp4aGtCdmN5a1ZGUG1iYmJMckJkRkZJWks5UnVEbGV5bllLc20zNERUakpicXNTMDFtT0FwNktrZlE?oc=5" target="_blank">鳥取の不動産会社「LIVTO TOTTORI不動産」が自社開発の公式アプリを公開！物件検索から価格分析・住宅ローンまで、スマートフォンで快適に利用可能に - PR TIMES</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-14 08:51 | 🏢 配信元: <b>PR TIMES</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">地方の中小不動産会社が、コストのかかる自社アプリを開発・運用する動きは、DX推進による顧客接点のデジタル化と、自社ブランドの強化が目的です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">これまで不動産業界のアプリは大手ポータルやフランチャイズチェーンが主導してきましたが、現在はノーコードツールや開発の低コスト化により、地域特化型企業の参入が進んでいます。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">ユーザーが特定の不動産会社のアプリをインストールする動機付けをどう構築するかが課題です。日常的な利用価値（家計管理やローンの簡易計算など）が鍵となります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTE9jcmdjd3IwU2NmWXhvalpPejZwRHhESHh6dkFqODZxcjVOT2ZZT1kwZVBaNUp2ZkZyMU5VY0hFLWJfSDZYb0p3WTVVcE9mSUozTVZlMmdBTzFQM3lsby0tbUZwcURXeEV3MFE?oc=5" target="_blank">【株式会社CIO】「Amazon クリスマスセール」対象製品発表！最新スマホやPCに最適な充電ガジェットが最大50%OFF！ - PR TIMES</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-14 08:04 | 🏢 配信元: <b>PR TIMES</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">CIOのような新興サードパーティメーカーは、Amazonセールなどのイベントに合わせることで、認知度向上と在庫回転率の改善を同時に狙うマーケティング戦略をとっています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマホ充電器市場は、AppleやSamsungが充電器を同梱しなくなったことでニーズが底堅く、小型・高出力のGaN（窒化ガリウム）技術の進化とともに拡大しています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">セールでの購入は「安さ」が強調されますが、自身の所有デバイスに必要な出力（W数）とプロトコル（PD規格など）に対応しているかを確認することが重要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTFBxT0lNT2ItOWNkeHhGZVdUZURkS3gtRDRWLVduY25BT29iQXB0Ml8tVGJocFlES25fUng2OWJEVTVsLVo2aGJXQUF0YV9seHE5MkJHQTA3ZDM0UnFxd0E4Rmt1YjFBZ1Q1QlE?oc=5" target="_blank">ICエリア外を含む通勤・通学も、スマートフォンの定期券で―「みせるモバイル定期券」を2027年3月13日（土）から開始― - PR TIMES</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-14 07:30 | 🏢 配信元: <b>PR TIMES</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">「みせるモバイル定期券」は、従来の磁気定期券からデジタル移行を促進し、駅の窓口負荷を減らすとともに、紙の資源節約を図る施策です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">JR各社は数年前からモバイルSuicaなどのICカード連携を進めてきましたが、今回の施策はさらに柔軟な運用を目指すものです。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">ICエリア外を含む対応は、運賃計算や境界駅での対応など、システムの複雑性が増すため、リリースまでのシステム統合テストの動向が重要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTE5yLWtnZGlaMk1UTmlWTW1MSVVacUhubXZQZWRqNWFDSVhsMUlIbFp6QTVlUkZUZHh4OTdOazhpSVppcjh2ZnBhRUc4b081NmFsLWRFVnNNSEwyTjhZZFR3SlhDWk5ELUM5ckE?oc=5" target="_blank">スマートフォンにも、新年の晴れ着を。TORRAS、「2027年新年限定ギフトボックス」を12月11日（金）より数量限定発売 - PR TIMES</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-14 04:57 | 🏢 配信元: <b>PR TIMES</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマートフォン関連の周辺機器市場において、季節性や限定感を訴求するギフト戦略は、購買単価の向上とリピーター獲得に効果的です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマホカバーやケースは、単なる保護目的から「ファッションアクセサリー」へと立ち位置を変えており、ブランドとシーズン性に連動した製品展開が一般的です。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">数量限定商法は、在庫リスクを抑えつつプレミアム感を醸成する手法ですが、実際の製品の機能的価値以上にデザイン重視になっている点には注意が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTE9Ba05yRE5BRzJ0d2NFMTNrSGZFdnpOXzVsWjJKWlJqdFZpdkp5RVNMX0QwU2h4Y0txN2NycDFNSkNOaldTM2dCcVpXQUktTmFGRE83ZG9RMFFPWjdzdGE0X2pFVWZxdGR6RlE?oc=5" target="_blank">AGM、Amazon年末セールを開催！スマートウォッチ2モデルが12月21日まで期間限定特別価格に - PR TIMES</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-14 04:35 | 🏢 配信元: <b>PR TIMES</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AGMのようなニッチなガジェットブランドは、Amazonセールを販路の主力とし、特定のターゲット層に絞った価格戦略で市場シェアを狙っています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマートウォッチ市場はAppleやGarminが先行していますが、中華系メーカーの台頭により、高機能かつ低価格な選択肢が増加し続けています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">格安スマートウォッチは、健康データの精度やアプリの継続的なセキュリティアップデートが懸念されることが多いため、サポート体制の確認が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTE12Q01NdWF5SURJTTZ6VDJ2Y29zaHBNdEFxbU5TN3IyVF9ydDZEZ3g5SWQ3d3pHTDljMVh2ZzFsSWJMcDktWTBqS2ZfRHQyREJaQ2l6Qm9Pa0x6TXNZb0N5WGhrbEFkd0VPcEE?oc=5" target="_blank">パソコンがなくても、オーダーメイドパッケージの検討・見積り確認が可能に。MyPUP(マイパップ)が、PC・スマートフォン両対応へ。 - PR TIMES</a></h3>
+                        <div class="meta">📅 2026-12-14 02:20 | 🏢 配信元: <b>PR TIMES</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">BtoB・BtoC向けの見積りプロセスをPC/スマホ両対応にすることは、顧客の「検討の即時性」を高め、機会損失を減らすための重要なDX施策です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">製造業やカスタマイズ製品の見積りは、FAXやメールのやり取りが主流でしたが、UI/UXの改善により、セルフサービス化する企業が増えています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">スマートフォン対応はユーザーの利便性を上げますが、詳細な仕様入力時の操作性は、専用UI設計が行われているかによって評価が分かれます。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTE4yWVlOZWUtbUNkb3RTbjJaWkRIRm1yaHhnZDhCNkRMbzg2X0lTOHluYnBhRlI3amxsUXUyN0lrZGpHVmo0T2swVkQ2amQtR3Z1Q2ROVmkyVkx3Y1pTN0ljbUVUOHZIMUlpOUE?oc=5" target="_blank">「英検®単語タイピング」がスマートフォンに対応！個人向けプランでは「きょうだい割」も開始 - PR TIMES</a></h3>
+                        <div class="meta">📅 2026-12-13 15:32 | 🏢 配信元: <b>PR TIMES</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">学習ツールにおいて、PC特化だった機能をスマホ対応にすることは、スキマ時間の学習需要を取り込むための必須のアップデートです。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">教育系テック（EdTech）市場では、ゲーミフィケーション（ゲームの要素を取り入れた学習）の導入により、継続率を高める工夫が進んでいます。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">スマホでのタイピングとPCのキーボードでのタイピングは身体的な感覚が異なります。英検のような実用技能試験対策としての「実効性」については検証が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiakFVX3lxTE04aURRSmxhYllCaVQ4Y3hLZUZJSkU4R0dpeGgzUkdmZnF4RFVzS0RYUW1TT01vUTlNXzM5QkVMejJzMjMtU05hQ0JzMkludlBqWk9ZdWFoUlYwR1prXy00UFpfREdveExCdFE?oc=5" target="_blank">ペットの防災を、スマートフォンから。能登半島地震の経験から生まれたペット防災アプリ「AniMap」を全国へ。 - PR TIMES</a></h3>
+                        <div class="meta">📅 2026-12-13 11:22 | 🏢 配信元: <b>PR TIMES</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">能登半島地震などの災害を経て、ペットを同伴した避難の重要性が認識されており、防災アプリの需要が高まっています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">防災・減災サービスは、自治体主導から民間主導のアプリへシフトしており、避難所情報やペット情報の管理など、細分化した課題解決が重視されています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">災害時におけるアプリの通信環境（オフライン利用の可否）が最大の懸念点です。非常時でも確実に動作する設計になっているかを確認する必要があります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5saG00bmpSRDM0XzlPeHlxZ3hGVUpSdm9IVF9MdUpidno5RjhqUDdjLVItSjhmb2xZbzFBNHd4RHB3aXVxV0hKa3VoXzliWmhNLW9lNk1qa2FXUk9BY2tfU2RYY041eGs?oc=5" target="_blank">2027年はスマホの形が変わる? AI時代に最適な新しい形状とは(山根康広) - テクノエッジ TechnoEdge</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-14 06:53 | 🏢 配信元: <b>テクノエッジ TechnoEdge</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">現在のスマートフォンは「板状」に収束していますが、生成AIの台頭により、デバイス側にも「新しい形状」が求められる転換期が議論されています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">折りたたみスマホやARグラスなど、ポスト・スマホを目指す形状は常に模索されてきましたが、いまだ決定打には至っていません。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">技術的な可能性とユーザーの日常習慣は異なります。形状の変化にはデバイスの重さやバッテリー寿命という物理的制約が常に壁となります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMif0FVX3lxTE1yY1NjYlFhRnI5MWprdG1oeHFFYmt0NFluel9BSmJGWExjUG12RzJtZFlYRVNFT2p0XzlVd0cxbmlad1AySVlTSXJPMXE1dVN6SWZ2OXJoYjNZRGRENnBiZ0xMSzBzNjJ1a2JMckliQnRFUWtpeXZvbEx0YnBVR2M?oc=5" target="_blank">「みせるモバイル定期券」2027年3月13日から開始 スマートフォンに表示【JR東海・JR西日本・JR四国】（RSK山陽放送） - Yahoo!ニュース</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-14 05:32 | 🏢 配信元: <b>Yahoo!ニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ID:49の補足：モバイル定期券は、従来の交通系ICカードの制約（改札機との通信依存）を軽減し、スマホの通信能力を活用する次世代のチケットシステムです。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">JRグループ各社は、地域ごとにバラバラだったシステムを統合・近代化する流れを加速させており、共通プラットフォーム化が進められています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">スマートフォンを「かざす」という動作が、将来的にQRコードやNFC以外の「ビーコン」や「カメラ認証」へと移行する過渡期にある可能性があります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiWkFVX3lxTFBFTTVyRGZfRm1PcGVRbTV6akUtOWdaVzZhVExhX09pY3Y1MVdzdmhSOEt2Q1lYdm9lVXY4S3dFLVRlekMwUzByYW0yelpjWVlYZF9KaEZZV00xZw?oc=5" target="_blank">スマートウォッチも「Air」の時代へ！ 腕時計並みに薄い「HUAWEI WATCH Air」は折りたたみ基板採用の変態設計 - ASCII.jp</a></h3>
+                        <div class="meta">📅 2026-12-14 03:00 | 🏢 配信元: <b>ASCII.jp</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマートウォッチの薄型化は、内部基板の小型化やフレキシブル基板の採用など、高度な製造技術を要する領域です。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ウェアラブルデバイスは機能が飽和しており、今後は装着感やデザインといった「身体の一部」としての質感を高める競争が激化しています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「変態設計」という言葉は、技術的な先進性を示すと同時に、修理の難易度や製品の耐久性にリスクを抱えているというトレードオフを示唆している場合が多いです。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMif0FVX3lxTE1XVDhIb1hCWWVkb2l0Nm0wdnJZNzZTSC1qaTJ1Q0ZZYnRmV2JfVm0zaUtQVjdqT1Z5TUVaQ0N4NFpndmJxQ0Z1Ymw0TndCODBjSEtoNHVfQVNpbUo5SXhXRmN4MUZQalNkamFhcXBYNEJ4aEJaOHNYd1NDb1FnY0U?oc=5" target="_blank">見た目にも暖かい！ 外でも使える最新のストーブ【即買いガジェット】（週プレNEWS） - Yahoo!ニュース</a></h3>
+                        <div class="meta">📅 2026-12-14 02:44 | 🏢 配信元: <b>Yahoo!ニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">モバイルバッテリーや小型家電の延長として、スマホ充電機能などを持つ防寒ガジェットは、キャンプやアウトドア層を中心に市場が形成されています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">季節性商品（ストーブなど）は、従来はアナログな製品が主流でしたが、昨今はUSB-C充電対応などの「スマート化」が進んでいます。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">ポータブルストーブは、発熱量とバッテリー持ちのバランスが最大の評価点です。安全性（過熱防止機能など）の品質を重視して選ぶべきカテゴリーです。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiZEFVX3lxTE5ucWtsN25IelJFUms4Z0k4UHZGT3dCZTBNaFdoTmJQSXg3dzhHdDB1LU5VOTBJY0k0QV9VaUlmM3pHdkRQbTZqdnRqRGVuLWZyUkpENUN6czFQZkJRUm9SNDBmTWU?oc=5" target="_blank">sph_ndroadster_1 | Motor Fan｜自動車情報のモーターファン - Motor Fan</a></h3>
+                        <div class="meta">📅 2026-12-14 00:40 | 🏢 配信元: <b>Motor Fan</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">自動車メディアが特定のガジェットやスマホ連携機能を取り上げるのは、現代の自動車が「走るスマホ」化しており、車載OSの重要性が増しているためです。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">カーナビからディスプレイオーディオへの移行により、スマホとの親和性が自動車購入時の大きな判断基準になっています。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">メーカー発表の仕様と実際の車両での使い勝手には乖離があることが多いです。特定の車種に特化したインプレッションは、実用性の確認には有効です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMif0FVX3lxTE1KblZkTGtZZWlMdEdnU0doQTNVTnM5VkpVeVNnelcwSDFHTkh0Si1mY3VGSFp5UlNJdU0ycFhKaVZ0bW10eldsWTBlN3Z1VFhaRmg0SjZiWlZ1b0xnZGowU1VCT0JjeU9YWVc3enZIOHJwckc3U0M5VFdhdU5MVWM?oc=5" target="_blank">ドコモ、「スマホ補償」53機種で値上げ iPhone 16は月額880→1460円に - Yahoo!ニュース</a></h3>
+                        <div class="meta">📅 2026-12-13 21:37 | 🏢 配信元: <b>Yahoo!ニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマートフォン補償サービスは、故障・紛失時に低額で交換機を提供するための月額制の保険的オプションサービスです。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">近年のスマホ本体価格の高騰、および修理部品代の上昇に伴い、各キャリアは補償コストの維持が困難となっており、値上げが相次いでいます。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">値上げ幅が大きいため、月額料金と免責金を含めた総額を考慮し、本当に補償が必要か（または格安の外部保険で代替可能か）を再考する機会と捉えるべきです。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiV0FVX3lxTE9QWDVOajJiSWl2NFN1eWxaUXdCeEFvaWtaanVVWjZLWDhKR2h1X0FhUDZsY25jVU1Sa0VVNEhjQjV0enRqMUpDamduM2Q4MnNoUW9VckJKWQ?oc=5" target="_blank">スマートフォンに表示されたユーチューブ（左）とユーチューブミュージックのアプリのアイコン - 【AI時代・生成楽曲氾濫】収益は人間の創作に分配 ユーチューブ、AI曲除外 - 写真・画像(1/2) - 西日本新聞me</a></h3>
+                        <div class="meta">📅 2026-12-13 18:02 | 🏢 配信元: <b>西日本新聞me</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">音楽業界では、AIが生成した楽曲が既存アーティストの権利を侵害する懸念や、報酬の分配基準が大きな課題となっています。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">YouTubeをはじめとするプラットフォームは、AI生成コンテンツのラベル付け義務化や、権利者とのライセンス交渉を進めてきました。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「AI曲の排除」が、創作の裾野を広げる側面を阻害しないか、またその判定基準の透明性が公平であるかというバイアスには注意が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                </div>
+            </div>
+            
+        <!-- ✨ フローティング目安箱 -->
+        <div class="feedback-btn" onclick="toggleFeedback()">💬</div>
+        <div class="feedback-modal" id="feedbackModal">
+            <h3>💡 ご意見・ご要望（目安箱）</h3>
+            <textarea id="feedbackText" placeholder="ここをもっとこうしてほしい！追加してほしい機能！など、なんでも教えてね。"></textarea>
+            <button onclick="submitFeedback()">送信する 🚀</button>
+        </div>
+        <script>
+        function toggleFeedback() {
+            document.getElementById('feedbackModal').classList.toggle('active');
+        }
+        function submitFeedback() {
+            const text = document.getElementById('feedbackText').value;
+            if(!text.trim()) return alert("メッセージを入力してね！");
+            
+            const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSfckD_xXB-UFb-Zv2FTGAq6PlmUVdCz7Ok-v1Fgm8aClBaYfA/formResponse";
+            const entryId = "entry.565392953";
+            
+            const formData = new FormData();
+            formData.append(entryId, text);
+            
+            // ボタンを「送信中...⏳」にして無効化するオシャレ演出
+            const btn = document.querySelector('.feedback-modal button');
+            const originalText = btn.innerText;
+            btn.innerText = "送信中...⏳";
+            btn.disabled = true;
+            
+            fetch(formUrl, {
+                method: "POST",
+                body: formData,
+                mode: "no-cors"
+            }).then(() => {
+                alert("貴重なご意見ありがとう！\nスプレッドシートへしっかり届けたよ！");
+                document.getElementById('feedbackText').value = "";
+                toggleFeedback();
+            }).catch((err) => {
+                alert("送信中にエラーが発生しちゃった。ネットワーク状況などを確認してみてね！");
+            }).finally(() => {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            });
+        }
+        </script>
+    
+        </body>
+        </html>
+        
