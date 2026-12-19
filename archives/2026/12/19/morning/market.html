@@ -1,0 +1,480 @@
+
+        <!DOCTYPE html>
+        <html lang="ja">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>マーケット - Morning AI Briefing</title>
+            <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+            
+        <style>
+            :root {
+                --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+                --card-bg: rgba(255, 255, 255, 0.03);
+                --card-border: rgba(255, 255, 255, 0.08);
+                --text-main: #f8fafc;
+                --text-muted: #94a3b8;
+                --accent-color: #38bdf8;
+                --accent-gradient: linear-gradient(90deg, #38bdf8, #818cf8);
+            }
+            body { margin: 0; padding: 0; background: var(--bg-gradient); color: var(--text-main); font-family: 'Outfit', 'Noto Sans JP', sans-serif; min-height: 100vh; }
+            .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+            header { text-align: center; margin-bottom: 60px; animation: fadeInDown 0.8s ease-out; }
+            h1 { font-size: 3rem; font-weight: 800; margin: 0; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; }
+            .subtitle { color: var(--text-muted); font-size: 1.1rem; margin-top: 10px; }
+            
+            /* 基本グリッド（個別ページの記事一覧用） */
+            .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 30px; }
+            
+            /* ポータルページ専用のグリッド（PCではカードを中央に寄せて大きく見せる） */
+            .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; max-width: 1000px; margin: 0 auto; }
+            
+            .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 30px; backdrop-filter: blur(10px); transition: transform 0.3s ease, box-shadow 0.3s ease; display: flex; flex-direction: column; text-decoration: none; color: var(--text-main); }
+            .card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); border-color: rgba(56, 189, 248, 0.3); }
+            .portal-card-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 10px; color: var(--accent-color); }
+            .portal-card-count { font-size: 1rem; color: var(--text-muted); }
+            .article-title { font-size: 1.3rem; font-weight: 600; margin: 0 0 15px 0; line-height: 1.5; }
+            .article-title a { color: var(--text-main); text-decoration: none; transition: color 0.2s; }
+            .article-title a:hover { color: var(--accent-color); }
+            .ai-section { background: rgba(0, 0, 0, 0.2); border-radius: 12px; padding: 20px; margin-top: 15px; border-left: 4px solid var(--accent-color); }
+            .ai-label { font-size: 0.8rem; text-transform: uppercase; color: var(--accent-color); margin-bottom: 8px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+            .ai-content { font-size: 0.95rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 15px; }
+            .ai-content:last-child { margin-bottom: 0; }
+            .meta { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; }
+            .back-btn { display: inline-block; padding: 12px 24px; background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text-main); text-decoration: none; margin-bottom: 30px; transition: all 0.3s; font-weight: 600; }
+            .back-btn:hover { background: rgba(255,255,255,0.1); transform: translateX(-5px); border-color: var(--accent-color); }
+            
+            /* ✨ サムネイル画像のスタイル（大きく見やすく調整） */
+            .thumbnail-icon { width: 120px; height: 120px; margin-bottom: 20px; border-radius: 25px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.1); object-fit: cover; }
+            .thumbnail-icon-small { width: 60px; height: 60px; vertical-align: middle; border-radius: 15px; margin-right: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); object-fit: cover; }
+            
+            /* ✨ レスポンシブ対応（スマホ・タブレット向け最適化） */
+            @media (max-width: 768px) {
+                .grid { grid-template-columns: 1fr; gap: 20px; }
+                .portal-grid { grid-template-columns: 1fr; gap: 20px; }
+                h1 { font-size: 2rem !important; }
+                .card { padding: 20px; }
+                .thumbnail-icon { width: 90px; height: 90px; }
+                .thumbnail-icon-small { width: 40px; height: 40px; }
+            }
+            
+            /* ✨ Newバッジのスタイル */
+            .badge-new {
+                display: inline-block;
+                background: linear-gradient(135deg, #f43f5e, #fb923c);
+                color: white;
+                font-size: 0.75rem;
+                font-weight: 800;
+                padding: 3px 8px;
+                border-radius: 12px;
+                margin-left: 10px;
+                vertical-align: middle;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                box-shadow: 0 0 10px rgba(244, 63, 94, 0.5);
+                animation: pulseBadge 2s infinite;
+            }
+            
+            /* ✨ 新着カード専用の光る演出（2.5秒でスッと消える！） */
+            .card-new-highlight {
+                animation: newCardFlash 2.5s ease-out forwards;
+            }
+
+            @keyframes pulseBadge {
+                0% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+                50% { transform: scale(1.05); box-shadow: 0 0 15px rgba(244,63,94,0.8); }
+                100% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+            }
+
+            @keyframes newCardFlash {
+                0% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); }
+                15% { box-shadow: 0 0 30px rgba(56, 189, 248, 0.6); border-color: rgba(56, 189, 248, 1); transform: translateY(-3px); }
+                80% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.3); border-color: rgba(56, 189, 248, 0.5); transform: translateY(-1px); }
+                100% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); transform: translateY(0); }
+            }
+
+            /* ✨ フローティング目安箱のスタイル */
+            .feedback-btn {
+                position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px;
+                background: linear-gradient(135deg, #38bdf8, #818cf8); border-radius: 50%;
+                display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: white;
+                box-shadow: 0 5px 20px rgba(56, 189, 248, 0.4); cursor: pointer;
+                transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1000;
+            }
+            .feedback-btn:hover { transform: scale(1.1) translateY(-5px); box-shadow: 0 8px 25px rgba(56, 189, 248, 0.6); }
+
+            .feedback-modal {
+                display: none; position: fixed; bottom: 100px; right: 30px; width: 320px;
+                background: rgba(30, 41, 59, 0.95); backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 20px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); z-index: 1000;
+                animation: fadeInDown 0.3s ease-out reverse;
+            }
+            .feedback-modal.active { display: block; animation: fadeInDown 0.3s ease-out; }
+            .feedback-modal h3 { margin-top: 0; color: white; font-size: 1.2rem; margin-bottom: 15px; }
+            .feedback-modal textarea {
+                width: 100%; height: 100px; background: rgba(0, 0, 0, 0.3);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: white;
+                padding: 10px; font-size: 0.9rem; resize: none; margin-bottom: 15px; box-sizing: border-box;
+            }
+            .feedback-modal button {
+                width: 100%; padding: 10px; background: var(--accent-color); color: #0f172a;
+                border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background 0.2s;
+            }
+            .feedback-modal button:hover { background: white; }
+
+            @keyframes fadeInDown { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        </style>
+    
+        </head>
+        <body>
+            <div class="container">
+                <a href="index.html" class="back-btn">⬅ トップポータルへ戻る</a>
+                <header>
+                    <h1 style="font-size: 2.5rem; letter-spacing: 0; display: flex; align-items: center; justify-content: center;">
+                        <img src="../../../../../assets/images/market.png" class="thumbnail-icon-small" alt="マーケット">
+                        マーケット
+                    </h1>
+                    <div style="font-size: 1.1rem; color: var(--accent-color); margin-top: 10px; font-weight: bold;">
+                        Morning Briefing (2026-12-19 09:58)
+                    </div>
+                    <div class="subtitle">AIが厳選・解説する良質な最新ニュース</div>
+                </header>
+                <div class="grid" style="animation: fadeIn 1s ease-out;">
+        
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMibEFVX3lxTE1DNFlMYXA2NDNLZXdDTEc3Mk9FM3ljcDdXeEFZMHVOMkZJRjVWTVNiZDVpVW1Ia0ZmUkV4V01SN0JWV1Bya3l3ZVhmdFluQk42X25ITlV2NDBISmY0VEo3TkhXMVBaMWxiX0g4UQ?oc=5" target="_blank">マイクロン株6%下落、増収ペース鈍化を嫌気 メモリー株全体に波及 - 日本経済新聞</a><span class="badge-new">New</span><span class="badge-paywall" style="display: inline-block; background: #ef4444; color: white; font-size: 0.75rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">有料記事</span></h3>
+                        <div class="meta">📅 2026-12-18 21:31 | 🏢 配信元: <b>日本経済新聞</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">有料記事のため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">メモリー半導体は市況変動が激しい「シリコンサイクル」の影響を受けやすく、データセンターやAI向けの需要が業績の先行指標となる。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AIブームに伴いメモリー需要が急増したが、足元では増収ペースの鈍化が懸念されており、市場は期待値の高さゆえにわずかな鈍化にも敏感に反応する状況が続いている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">個別の増収率低下が「市況のピークアウト」を示すのか、一時的な需要の端境期なのかを見極める必要がある。株価反応が過剰でないか注意が必要。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMinwFBVV95cUxNNmJrdXoxMXpXOHQ2ZnVTU01FY2szSHBGQXV3MDVDR05acGkxZXFFaFByS0xncFlqQlo4a2t3UklBSm9lYkF0a0pkT3k5UHBudFRodTM2UGY2QW5YdG9WWTUwalROdnUwQlE1ZUR1MjVVSGlBWTRQZlNSWWc4cTVKNFhIQWRtY29FNk9pZlh4TUpMejBZR2RqV3hzbEF0WWM?oc=5" target="_blank">「辛抱」の年、最後に笑う 日経平均、5割が最高値予想 27年プロ88人調査① - 日本経済新聞</a><span class="badge-new">New</span><span class="badge-paywall" style="display: inline-block; background: #ef4444; color: white; font-size: 0.75rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">有料記事</span></h3>
+                        <div class="meta">📅 2026-12-18 20:00 | 🏢 配信元: <b>日本経済新聞</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">有料記事のため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">プロの予想は、日本経済のデフレ脱却や企業統治改革、インフレ下での収益力向上への期待を反映している。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">日本株は長期にわたる停滞を経て、2023年以降にバブル後最高値を更新するなどの強気相場が形成されてきた。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「最高値予想」は楽観バイアスを含みやすい。マクロ環境の変化（日銀の金融政策など）に対する市場の警戒感との乖離を確認すべき。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMibEFVX3lxTE02YlREMkxjOXFMb25fVjRTVmFHUDhOWlZ4ZDY2azJROW5tcFRmbzdBa2pDU2ZsZ0VQZnNtdmxzckdxU210RVY1SmtVZHpRNEJQb1JsSWdfZ3E5RzJpbUJCd3NueE1GcDdFSXE3NQ?oc=5" target="_blank">アドテスト株続伸 米エヌビディア11%高を好感（18日の株式市場） - 日本経済新聞</a><span class="badge-paywall" style="display: inline-block; background: #ef4444; color: white; font-size: 0.75rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">有料記事</span></h3>
+                        <div class="meta">📅 2026-12-18 07:30 | 🏢 配信元: <b>日本経済新聞</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">有料記事のため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">アドバンテストは半導体テスト装置の世界最大手であり、エヌビディア等の先端半導体の製造・品質管理に不可欠な存在。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AI向け高性能半導体の需要爆発により、アドバンテストの株価は半導体製造装置セクターの中でも特に高い連動性を示してきた。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">エヌビディア株価との相関が高いことは周知の事実だが、為替や地政学リスクにより、装置メーカーとしての実需がどう変化しているかを確認する必要がある。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiX0FVX3lxTE9MVjBqT3FRTGU1LWU0SXFaZWFnRFdzeG9yaGxTa3RVNk1aRUNYeHRkZEJvSXRBb3oweFkzRHl3cGhJTVo5OWtDemZHaWhZWFo1cHJqaHF6TXljbDAtWE1J?oc=5" target="_blank">【イベントレポート】「ムーミンマーケット2027」が松屋銀座で開催中！ムーミントロールのグリーティングやBonBonコラボも - ムーミン公式サイト | Moomin Official Website</a></h3>
+                        <div class="meta">📅 2026-12-18 06:01 | 🏢 配信元: <b>ムーミン公式サイト | Moomin Official Website</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ムーミンなどのキャラクターIP（知的財産）を活用した期間限定のイベント「マーケット」は、ファン層のエンゲージメント向上を目的とした商業施設での定番施策。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">長年、銀座など主要百貨店でのキャラクタースペシャルイベントは、集客と物販の相乗効果を生む手法として確立されている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">マーケット需要は景気動向の影響を受ける。イベントの集客状況は、小売業界における「コト消費」への支出意欲の先行指標となり得る。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiX0FVX3lxTE9XaWVZVFVwbFlnM0N0QXdxdUxKQzBON2U0blp2aFlycDB3a1p2SnZhSUczT2RHWGxkZVgyUTFLX2phR2NDdlg3VUJZUzBzSFh3WGE1aWdHWHd1V3l3NjJJ?oc=5" target="_blank">【開催情報】 ムーミンマーケット2026@京都髙島屋S.C. - ムーミン公式サイト | Moomin Official Website</a></h3>
+                        <div class="meta">📅 2026-12-18 03:01 | 🏢 配信元: <b>ムーミン公式サイト | Moomin Official Website</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">百貨店や商業施設において、期間限定のキャラクターマーケットは季節ごとの「催事」として重要な集客フックとなっている。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">キャラクターIPのライセンス管理ビジネスは、ファンとの直接接点（店舗・イベント）を重視する傾向が強まっている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">過去の開催と比較し、今回の場所や規模がどの程度かによって、当該IPの現在の商品価値やブランド力を推定可能である。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiX0FVX3lxTFBVZU1nUVc4YmZCLXVNTjM2X1UyNjJLeE5RMnJuVXFFYU9tTGx3bGxKNTdXaW9EV0o2ZWhhRzF1QzZuY3NzOEZHSXFqcFFpZGM0MkM4M1ZVVE1KMVg3NVc0?oc=5" target="_blank">AI関連銘柄下落時の「逃げ場」となった銘柄は？ 「集中から分散」が今後のキーワード 野村證券ストラテジストが解説 - 野村證券</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-18 23:51 | 🏢 配信元: <b>野村證券</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">AI関連銘柄（主に半導体やハイテク）に資金が集中した後の調整局面では、ポートフォリオの分散が投資家の最大の関心事となる。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">2023年から2024年にかけ、特定の少数のAI銘柄が株式指数を押し上げてきたが、直近では高値警戒感から「出遅れ株」への物色が議論され始めている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「集中から分散」は投資戦略の王道だが、本当に割安な銘柄なのか、単なる妥協的な資金逃避先なのかをファンダメンタルズから判断する必要がある。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMidEFVX3lxTE5IMHBOZkc3eGNrMzg3TjVEaFBmWWRXVmtoVHRzM0d3S0VaSFkwUldQVEZOZGxUbTRUem1PSkpRNksyT3RlcG1DS0ZaRmF5MnZoZE5KNnIyRkRxNEgtQ29lT2QzRElJZUp2M1h5TVNqQkplRjhZ?oc=5" target="_blank">Micronが6%急落もニューヨーク株式市場は3日続伸…ナスダクス総合指数は週間5.5%上昇 - BigGo ファイナンス</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-18 23:05 | 🏢 配信元: <b>BigGo ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ナスダック総合指数はハイテク銘柄のウェイトが高く、市場全体の心理（センチメント）を反映しやすい指標。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">マイクロンのような主要銘柄の急落が個別企業の問題か、セクター全体の供給過多の兆候かにより、市場への波及範囲が大きく変わる。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">個別株の下落と指数全体の上昇が同時に起きている場合、市場の地力が底堅いのか、それとも特定のセクター以外が買われる「循環物色」が起きているのかを分析すべき。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiYEFVX3lxTFA4SmxmdnV5VV9TcEdMWTVHcTc0R1VFSlBUb3N0c29LMHZHblZ6ZGZxVjIzWFIwNUMtaERzdjdyNklDSW9kTmV3Yy1TQkVsdGM0R3d2dUhUbDRSZzB4YlRxQQ?oc=5" target="_blank">【村瀬智一が斬る！深層マーケット】薄商いのなか、出遅れ銘柄への物色を意識 - 株探</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-18 23:00 | 🏢 配信元: <b>株探</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">「薄商い」とは取引参加者が少なく、出来高が少ない状態を指し、少額の買い注文でも株価が動きやすい相場環境。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">年末などの季節要因で投資家が休暇に入る時期は、流動性が低下しやすく、短期的な需給で株価が振れやすい。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">薄商いの際の株価上昇は実需を伴わない可能性があるため、過度な強気判断は禁物である。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiSEFVX3lxTE1odzdFSlVGQmQyYTVkcE56TE5MNlJjUFdTR1ZLQm92RWFDczRvS2k1V3paLWZxNE9Yc0kzOGF5bGN2UEJqVlNJcQ?oc=5" target="_blank">為替相場まとめ１２月１４日から１２月１８日の週 - みんかぶ FX/為替</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-18 22:50 | 🏢 配信元: <b>みんかぶ FX/為替</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">為替市場は、各国の金利差と経済成長の格差、中央銀行の政策指針が決定的な要因となる。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">直近は米国の金融政策の先行き不透明感と、日銀の政策正常化への思惑が複雑に絡み合い、円相場が大きく変動している。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">週単位のまとめは市場の流れを把握するのに適しているが、直近の経済指標のインパクトに焦点が当たりすぎている可能性がある。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiSEFVX3lxTE9VWUFYemZRQ0J6dkhCbjVWbm9BMlJjdmtaOGRxT19JckpFNDJoeHBZTVdxRVZJNFZiVjRIcFUzVDR5R2lSMEFHWg?oc=5" target="_blank">来週の主な予定 クリスマス週 米ＰＣＥ価格指数 植田総裁が講演 - みんかぶ FX/為替</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-18 22:40 | 🏢 配信元: <b>みんかぶ FX/為替</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">米PCE価格指数はFRBがインフレ判断の最も重要視する指標であり、今後の利下げペースに直結する。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">物価上昇率と雇用情勢を天秤にかけてきたFRBの姿勢が、景気後退を招かずに軟着陸（ソフトランディング）できるかが継続的な焦点。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">経済イベントの予定は市場の期待値を形成する。市場予想との乖離が大きければ、突発的な相場変動リスクに注意が必要。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiSEFVX3lxTE9oN25NUjlrNFVPSWxiZFB0bllNU2NpZWhXX1kxeDI0LXdjSkFEdDFUTU1jcF96S1k0bzdOWHE4WjZmOEZJRTdFQw?oc=5" target="_blank">来週の米国債償還カレンダー なし - みんかぶ FX/為替</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-18 22:37 | 🏢 配信元: <b>みんかぶ FX/為替</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">米国債の償還スケジュールは市場の資金供給状況や金利見通しに影響を与える。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">米政府の巨額の財政赤字と国債発行は長期金利の押し上げ要因となっており、償還カレンダーは国債の需給バランスを占う重要なデータ。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">償還がないということは、直近の国債需給における流動性への懸念が一時的に後退していることを意味する可能性がある。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMihwFBVV95cUxNUzZkQllUQThyUzVrSlRoZ3puZHY5aFZvLTgxQm1FRWQzRks4SlN5OEl5UF9LV05PbGJ0SWdSSUFadFRMS1hqX0RPZ1dNbDdkWWxnSF9mcXZxNE43OWZzWmQ2SGdBVVJscElKYkVGdTh1c2tJcGxibnVVS0RobmVPMUxwVm9FZVE?oc=5" target="_blank">NY為替：米12月ミシガン大学消費者信頼感指数確定値が予想を上回る(フィスコ) - Yahoo!ファイナンス</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-18 22:30 | 🏢 配信元: <b>Yahoo!ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ミシガン大学消費者信頼感指数は、米国経済の約7割を占める個人消費の先行指標として重視される。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">高インフレ下での家計の耐性や、先行きの景況感を測る重要なツールとして、市場の期待値と実績が頻繁に比較されてきた。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">指数が予想を上回ることは、インフレ再燃の懸念と好景気の維持という二面性を持つため、FRBの今後の引き締め姿勢をどう解釈するかで相場反応が変わる。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiVEFVX3lxTFBQa1U5NTk2aS1xRjBZb0dxSzJocWtGel9GdVBUTEx4TVhJY0R1cHB1aGlFZnltb1dpQ3lYVmd2M09TUnMxXzV2cE1GR1kxbGhHWXNGUQ?oc=5" target="_blank">アメリカ ドル / 日本 円【USDJPY=X】：為替レート・相場 - Yahoo!ファイナンス</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-18 22:27 | 🏢 配信元: <b>Yahoo!ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ドル円相場は日米の金利差を反映する最も代表的な金融市場の価格指標。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">歴史的な低金利政策をとる日本と、利上げサイクルを経た米国の金利差により、長らく円安・ドル高が進行してきた。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">現在のレートがファンダメンタルズ（経済の基礎的条件）に基づいているか、投機的なフローによるものか、為替介入の警戒水準なども考慮に入れる必要がある。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiSEFVX3lxTE5GamhSWVYxTEpmeWRyY08yOHBUVFZURVYtZE9oaFkxR2VXLW82RV84QnB4Q3dScDhmWWZrYThsOTlINktvVFd6Xw?oc=5" target="_blank">１８日の為替市場の四本値（ポンド円・豪ドル円・カナダ円） - みんかぶ FX/為替</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-18 22:11 | 🏢 配信元: <b>みんかぶ FX/為替</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">四本値（始値・高値・安値・終値）は、一日を通した価格変動のレンジと市場の勢いを示す。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ポンドや豪ドルなどの主要通貨ペアは、各国の経済情勢だけでなく、リスクオン・オフのセンチメントにも敏感に反応する。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">四本値だけでトレンドを判断するのは不十分。当日の突発的なニュースや指標発表が、どの値に影響したかを特定することが重要。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMihwFBVV95cUxQUFFqNVpBQlh2MkMzU1pUWjNBNGE3eEVDeXVWVC1hamlQYUJHQ1pHS3hjVF9IM1F4MXJqWnB2VmJiVTh4RGVHVElkcG1FOFF3SXYtOFJtZzdleTcwSTJiRVlBcXV4UUFUbVZUT2txUXZsWnFINGpwcmIyU0s5aVVRaUFuc3RxMDQ?oc=5" target="_blank">NYマーケットダイジェスト・18日 株高・ドル高(トレーダーズ・ウェブ) - Yahoo!ファイナンス</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-18 22:10 | 🏢 配信元: <b>Yahoo!ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">「株高・ドル高」の同時進行は、米国経済の強さと投資家のリスク許容度が高い状態（リスクオン）を示す典型的なパターン。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">米国の景気が堅調である一方、インフレ懸念が完全に払拭されていない局面でよく見られる市場の反応。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">株高とドル高が同時に進むと、米国の輸出企業には逆風となる可能性がある。この現象が持続可能なのか、長期的な経済バランスに目を向けるべき。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                </div>
+            </div>
+            
+        <!-- ✨ フローティング目安箱 -->
+        <div class="feedback-btn" onclick="toggleFeedback()">💬</div>
+        <div class="feedback-modal" id="feedbackModal">
+            <h3>💡 ご意見・ご要望（目安箱）</h3>
+            <textarea id="feedbackText" placeholder="ここをもっとこうしてほしい！追加してほしい機能！など、なんでも教えてね。"></textarea>
+            <button onclick="submitFeedback()">送信する 🚀</button>
+        </div>
+        <script>
+        function toggleFeedback() {
+            document.getElementById('feedbackModal').classList.toggle('active');
+        }
+        function submitFeedback() {
+            const text = document.getElementById('feedbackText').value;
+            if(!text.trim()) return alert("メッセージを入力してね！");
+            
+            const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSfckD_xXB-UFb-Zv2FTGAq6PlmUVdCz7Ok-v1Fgm8aClBaYfA/formResponse";
+            const entryId = "entry.565392953";
+            
+            const formData = new FormData();
+            formData.append(entryId, text);
+            
+            // ボタンを「送信中...⏳」にして無効化するオシャレ演出
+            const btn = document.querySelector('.feedback-modal button');
+            const originalText = btn.innerText;
+            btn.innerText = "送信中...⏳";
+            btn.disabled = true;
+            
+            fetch(formUrl, {
+                method: "POST",
+                body: formData,
+                mode: "no-cors"
+            }).then(() => {
+                alert("貴重なご意見ありがとう！\nスプレッドシートへしっかり届けたよ！");
+                document.getElementById('feedbackText').value = "";
+                toggleFeedback();
+            }).catch((err) => {
+                alert("送信中にエラーが発生しちゃった。ネットワーク状況などを確認してみてね！");
+            }).finally(() => {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            });
+        }
+        </script>
+    
+        </body>
+        </html>
+        
