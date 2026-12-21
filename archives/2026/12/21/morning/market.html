@@ -1,0 +1,480 @@
+
+        <!DOCTYPE html>
+        <html lang="ja">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>マーケット - Morning AI Briefing</title>
+            <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+            
+        <style>
+            :root {
+                --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+                --card-bg: rgba(255, 255, 255, 0.03);
+                --card-border: rgba(255, 255, 255, 0.08);
+                --text-main: #f8fafc;
+                --text-muted: #94a3b8;
+                --accent-color: #38bdf8;
+                --accent-gradient: linear-gradient(90deg, #38bdf8, #818cf8);
+            }
+            body { margin: 0; padding: 0; background: var(--bg-gradient); color: var(--text-main); font-family: 'Outfit', 'Noto Sans JP', sans-serif; min-height: 100vh; }
+            .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+            header { text-align: center; margin-bottom: 60px; animation: fadeInDown 0.8s ease-out; }
+            h1 { font-size: 3rem; font-weight: 800; margin: 0; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; }
+            .subtitle { color: var(--text-muted); font-size: 1.1rem; margin-top: 10px; }
+            
+            /* 基本グリッド（個別ページの記事一覧用） */
+            .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 30px; }
+            
+            /* ポータルページ専用のグリッド（PCではカードを中央に寄せて大きく見せる） */
+            .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; max-width: 1000px; margin: 0 auto; }
+            
+            .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 30px; backdrop-filter: blur(10px); transition: transform 0.3s ease, box-shadow 0.3s ease; display: flex; flex-direction: column; text-decoration: none; color: var(--text-main); }
+            .card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); border-color: rgba(56, 189, 248, 0.3); }
+            .portal-card-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 10px; color: var(--accent-color); }
+            .portal-card-count { font-size: 1rem; color: var(--text-muted); }
+            .article-title { font-size: 1.3rem; font-weight: 600; margin: 0 0 15px 0; line-height: 1.5; }
+            .article-title a { color: var(--text-main); text-decoration: none; transition: color 0.2s; }
+            .article-title a:hover { color: var(--accent-color); }
+            .ai-section { background: rgba(0, 0, 0, 0.2); border-radius: 12px; padding: 20px; margin-top: 15px; border-left: 4px solid var(--accent-color); }
+            .ai-label { font-size: 0.8rem; text-transform: uppercase; color: var(--accent-color); margin-bottom: 8px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+            .ai-content { font-size: 0.95rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 15px; }
+            .ai-content:last-child { margin-bottom: 0; }
+            .meta { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; }
+            .back-btn { display: inline-block; padding: 12px 24px; background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text-main); text-decoration: none; margin-bottom: 30px; transition: all 0.3s; font-weight: 600; }
+            .back-btn:hover { background: rgba(255,255,255,0.1); transform: translateX(-5px); border-color: var(--accent-color); }
+            
+            /* ✨ サムネイル画像のスタイル（大きく見やすく調整） */
+            .thumbnail-icon { width: 120px; height: 120px; margin-bottom: 20px; border-radius: 25px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.1); object-fit: cover; }
+            .thumbnail-icon-small { width: 60px; height: 60px; vertical-align: middle; border-radius: 15px; margin-right: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); object-fit: cover; }
+            
+            /* ✨ レスポンシブ対応（スマホ・タブレット向け最適化） */
+            @media (max-width: 768px) {
+                .grid { grid-template-columns: 1fr; gap: 20px; }
+                .portal-grid { grid-template-columns: 1fr; gap: 20px; }
+                h1 { font-size: 2rem !important; }
+                .card { padding: 20px; }
+                .thumbnail-icon { width: 90px; height: 90px; }
+                .thumbnail-icon-small { width: 40px; height: 40px; }
+            }
+            
+            /* ✨ Newバッジのスタイル */
+            .badge-new {
+                display: inline-block;
+                background: linear-gradient(135deg, #f43f5e, #fb923c);
+                color: white;
+                font-size: 0.75rem;
+                font-weight: 800;
+                padding: 3px 8px;
+                border-radius: 12px;
+                margin-left: 10px;
+                vertical-align: middle;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                box-shadow: 0 0 10px rgba(244, 63, 94, 0.5);
+                animation: pulseBadge 2s infinite;
+            }
+            
+            /* ✨ 新着カード専用の光る演出（2.5秒でスッと消える！） */
+            .card-new-highlight {
+                animation: newCardFlash 2.5s ease-out forwards;
+            }
+
+            @keyframes pulseBadge {
+                0% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+                50% { transform: scale(1.05); box-shadow: 0 0 15px rgba(244,63,94,0.8); }
+                100% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+            }
+
+            @keyframes newCardFlash {
+                0% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); }
+                15% { box-shadow: 0 0 30px rgba(56, 189, 248, 0.6); border-color: rgba(56, 189, 248, 1); transform: translateY(-3px); }
+                80% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.3); border-color: rgba(56, 189, 248, 0.5); transform: translateY(-1px); }
+                100% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); transform: translateY(0); }
+            }
+
+            /* ✨ フローティング目安箱のスタイル */
+            .feedback-btn {
+                position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px;
+                background: linear-gradient(135deg, #38bdf8, #818cf8); border-radius: 50%;
+                display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: white;
+                box-shadow: 0 5px 20px rgba(56, 189, 248, 0.4); cursor: pointer;
+                transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1000;
+            }
+            .feedback-btn:hover { transform: scale(1.1) translateY(-5px); box-shadow: 0 8px 25px rgba(56, 189, 248, 0.6); }
+
+            .feedback-modal {
+                display: none; position: fixed; bottom: 100px; right: 30px; width: 320px;
+                background: rgba(30, 41, 59, 0.95); backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 20px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); z-index: 1000;
+                animation: fadeInDown 0.3s ease-out reverse;
+            }
+            .feedback-modal.active { display: block; animation: fadeInDown 0.3s ease-out; }
+            .feedback-modal h3 { margin-top: 0; color: white; font-size: 1.2rem; margin-bottom: 15px; }
+            .feedback-modal textarea {
+                width: 100%; height: 100px; background: rgba(0, 0, 0, 0.3);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: white;
+                padding: 10px; font-size: 0.9rem; resize: none; margin-bottom: 15px; box-sizing: border-box;
+            }
+            .feedback-modal button {
+                width: 100%; padding: 10px; background: var(--accent-color); color: #0f172a;
+                border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background 0.2s;
+            }
+            .feedback-modal button:hover { background: white; }
+
+            @keyframes fadeInDown { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        </style>
+    
+        </head>
+        <body>
+            <div class="container">
+                <a href="index.html" class="back-btn">⬅ トップポータルへ戻る</a>
+                <header>
+                    <h1 style="font-size: 2.5rem; letter-spacing: 0; display: flex; align-items: center; justify-content: center;">
+                        <img src="../../../../../assets/images/market.png" class="thumbnail-icon-small" alt="マーケット">
+                        マーケット
+                    </h1>
+                    <div style="font-size: 1.1rem; color: var(--accent-color); margin-top: 10px; font-weight: bold;">
+                        Morning Briefing (2026-12-21 09:51)
+                    </div>
+                    <div class="subtitle">AIが厳選・解説する良質な最新ニュース</div>
+                </header>
+                <div class="grid" style="animation: fadeIn 1s ease-out;">
+        
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiVEFVX3lxTE5abjFkN1J3a2ZQdnFNM3Y5aTVqamwyWWlNNjVDRngtZlUzQ3lDOVJSYjJ3NXljdVNSeFo5V3NHOFpXWGIwWW16czBkVk5sQm43OFBCUA?oc=5" target="_blank">2026年の金相場、2027年の見通し - 週替わりマーケット展望 - 日経CNBC online</a><span class="badge-new">New</span><span class="badge-paywall" style="display: inline-block; background: #ef4444; color: white; font-size: 0.75rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">有料記事</span></h3>
+                        <div class="meta">📅 2026-12-20 23:43 | 🏢 配信元: <b>日経CNBC online</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">有料記事のため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">金（ゴールド）は「安全資産」としての側面と、インフレヘッジとしての側面を併せ持つ。中長期的な価格動向は、米国の実質金利、ドルインデックス、中央銀行による買い入れ動向、および世界情勢の不透明感に左右される。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">近年の金相場は、パンデミックや地政学リスク（ウクライナ情勢など）を背景に過去最高値を更新し続けてきた。主要国の中央銀行が外貨準備として金を積み増す動きも価格を下支えしている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">金は利息を生まない資産であるため、米国の金融政策（利上げ・利下げ）が実質金利を通じて価格に直接的な影響を与える点に注意が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMibEFVX3lxTE1WYWJuN0VqdWQwU1VuMmpVazlXYWNrU1ZOeTdXTHNaODkweFVnS3lQWnZ3SFliNWtRY2xidnJ2dFdQZ3BUTElmVjYtMGNMVXliWE5NNTNpcVpWU2UtZDhvV2JmVzZYcm02aTB1dw?oc=5" target="_blank">日経平均、米株高が追い風 「閑散に売りなし」か（先読み株式相場） - 日本経済新聞</a><span class="badge-new">New</span><span class="badge-paywall" style="display: inline-block; background: #ef4444; color: white; font-size: 0.75rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">有料記事</span></h3>
+                        <div class="meta">📅 2026-12-20 22:30 | 🏢 配信元: <b>日本経済新聞</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">有料記事のため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">「閑散に売りなし」とは、市場参加者が少なく売買が低調な時期は、投げ売りが出にくく相場が崩れにくいという格言。日経平均株価は、日本企業の業績見通しに加え、米国市場の動向に大きく左右される構造がある。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">日本市場ではバブル後最高値の更新や新NISAによる個人投資家の参入などが活発化しており、海外投資家の日本株評価がトレンドを決定づける状況が続いている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">この格言はあくまで経験則であり、特に流動性が極端に低い場合は、少額の注文で相場が急変動する「薄商いのリスク」も孕んでいる点に留意すべきです。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMihwFBVV95cUxOQmhsQ3NxQWJibVlCN0RaTGRzX25nQzJPRWc2Sm14X2F2ZU80dFVlWWUzaGhqaW5SVGpGUXQxNkhjUkFEdlF5dTVaaS1uYy1RYnB2cExQOEpnemRTYWh5V0RqLUJ3b2NJMUJMamdsQ1hkU1RfSElhbDZPaDBoRjNGcGd2TENGNGc?oc=5" target="_blank">東京為替：ドル・円は161円64銭付近に下落、ユーロ・ドルは続伸(フィスコ) - Yahoo!ファイナンス</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-21 00:33 | 🏢 配信元: <b>Yahoo!ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ドル・円相場は、日米の金利差を最大の要因として変動する。160円台の定着は、日本側の緩和的金融政策の継続や、米国の金利高止まりといった構造的要因を反映している。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">長らく続いたマイナス金利政策の解除以降も、日銀の金融正常化のペースが緩やかであるとの見方から、市場では依然として円売り圧力が優勢な状況が続いている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">為替介入への警戒感と、実際に介入が行われた際の市場の反応（ボラティリティの急拡大）は常に織り込んでおく必要があります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMihwFBVV95cUxPelI4RXpMZEdKSVlXMWdMRXN1NzNDd2tvc0l5R3dJcWt2aktsUWFwcVJrVHhBUWdyVk1NU3JURjBleGZXUTFZV19qU2hBNTdIMm4wbkl4RXlEaWJycXI0S2pfdUhyTEphY2I0VDBlS3lGaEgwV2FjQWtDajdvMXNzeTVPSC1GeDA?oc=5" target="_blank">【為替市場】人為的な小康状態のドル円、政策の手詰まりで円売りリスクも(週刊 金融財政事情) - Yahoo!ファイナンス</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-21 00:30 | 🏢 配信元: <b>Yahoo!ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">政策の手詰まり感とは、日銀が利上げを進めにくい国内経済情勢と、米国の金融政策の不透明感の間で、為替市場が明確な方向感を失っている状態を指す。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">過去数年、為替市場は「円安＝日本の緩和継続」「円高＝米国の利下げ期待」というシンプルな図式で動いてきたが、現在はそのバランスが崩れやすい局面にある。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「人為的な小康状態」という表現は、当局による防衛的な介入や市場参加者のポジション調整による一時的な膠着状態を示唆しており、突発的な変動に備えるべきです。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMihwFBVV95cUxQb051cEpUaG5LenU5SUk5R1RQRVY5ODBKMC1nWWRaS3lDalNHOW9vUE9Kd0JtWlFpVEZtRXVMaUNzR0Y4Rm1ZZmxJbE1sbnRDQ01TbUxIVnZWeHZtTkhGamlBbUtySnM2U1BudXVqbDV6VjcydUZ3VnpDRi1GdzlNZFphMkRDWVU?oc=5" target="_blank">ＥＵと英国、ＥＶ関税適用回避で合意へ 原産地規則厳格化さらに2年延期 - Reuters</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-21 00:29 | 🏢 配信元: <b>Reuters</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">EV（電気自動車）の原産地規則は、域内で一定比率以上の部品を調達しないと関税がかかるルール。欧州と英国の自動車産業はサプライチェーンが密接に統合されており、このルールの適用は産業全体への打撃となる。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ブレグジット以降、貿易の摩擦を回避するために双方で調整が続いてきたが、EV化のスピードと域内供給能力の不足により、ルールの運用延期が繰り返されている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">この合意はあくまで「猶予」であり、産業構造の転換が完了したわけではないため、期間終了が近づくたびに同様の政治的リスクが再燃する構造です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMihgFBVV95cUxOZG1HR3V2aXNWTllHVnJKYkV1aTdnWEtqbzZneHZKWjBwczJTX2MyTVA1dE1OM1A4OWxNaHFzRjFMSnVqR1ROdFU1QmlZa1RaTW9KTUJKSmJwaDhua1gwOHpGRDh5TkVoZG5GSV9FLWs4ejBGOF9nOFVoWUFqTmRKaXRjUzNWdw?oc=5" target="_blank">黒海の商船3隻攻撃、ロシアの関与と断定＝ルーマニア大統領 - Reuters</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-21 00:25 | 🏢 配信元: <b>Reuters</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">黒海はウクライナ産の穀物輸出の要衝であり、ロシアによる商船への攻撃はグローバルな物流網と食糧供給に対する脅威となっている。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ロシアによるウクライナ侵攻開始以降、黒海における海上封鎖や攻撃は常態化しており、NATO加盟国であるルーマニアの安全保障上の懸念が強まっている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">国家元首による「関与断定」は、国際紛争の激化や制裁強化のトリガーとなり得る政治的発言であり、物流コストや保険料への波及効果に注目が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMidEFVX3lxTE5GcTRiMWxCTS16ME9ZdVNnSWh5SThIRktlNlh3b1dyNVNERGQ1aUZmZkVJMHhrUERRREFxTmZqYUg3Q2dqeGx6MWw2NUp5YVJSaEhyQjhKSW5CZmg1SGJsNDRSREN5R3ozalJIZUw0OElzZTJL?oc=5" target="_blank">日本株個別オプション取引が倍増、大阪取引所がマーケットメイク拡充を推進 - BigGo ファイナンス</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-21 00:25 | 🏢 配信元: <b>BigGo ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">個別株オプションは、現物株を買うよりもレバレッジをかけて投資できるデリバティブ商品。大阪取引所が流動性供給（マーケットメイク）を拡充するのは、市場活性化と機関投資家のヘッジ需要を取り込むためである。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">これまで日本の個人投資家は現物取引が中心だったが、新NISA等を通じた投資層の拡大に伴い、より高度なリスク管理手段としてのデリバティブへの関心が高まっている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">市場の厚みが増すことで価格形成の効率性は高まる一方、レバレッジ取引が増加することで、急落時のボラティリティが増幅されるリスクもあります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMihgFBVV95cUxOVUFNY19YSlZ5V2hCWG14UHZXaFh0NW1DeHBOZlBYVGNlWWp0dElmbDNBTmJtNUppckFQM24yLVQtWU5ZeVdJcjVDWm1XYmtuYUxJcTFrazYxaG5QSnphaVpFcHBJaFpRREZicEZEemtoakJGQ1hyMEdySDk0RXN1Z2dHeUFQZw?oc=5" target="_blank">日経平均は続伸で寄り付く、前週末の米株高で 6万1000円乗せ - Reuters</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-21 00:19 | 🏢 配信元: <b>Reuters</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">日経平均株価の急上昇は、米国の株価指数（ダウやナスダック）の上昇が日本市場のセンチメントを強気に転換させることが多い。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">2024年以降、日本株は海外投資家からの再評価が進み、AI関連や半導体、円安メリット銘柄などが牽引役となって相場を押し上げている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「6万1000円乗せ」といった節目の株価到達は、さらなる買いを呼ぶ一方で、利益確定売りとの攻防が激しくなる価格帯でもあります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiWkFVX3lxTFBxRmRRQl9GMzZZNW5wbkptWlZVZXBTMEVJLVlkbGp2NHE3YVNtVFcwWDZCb0xjUXFLR2x6UWduZWhQVTBzTEVITkxLOVg0YUFpa00tVUtHdGdDdw?oc=5" target="_blank">［動画］【マーケット Q＆A 第16回】 損出しした後、すぐ買い戻していい？/NISA・こどもNISA・iDeCo、どれから？/旧つみたてNISA、新NISAに移す？ - トウシル</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-21 00:19 | 🏢 配信元: <b>トウシル</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">損出し（税務上の損失確定）やNISA活用は、個人投資家にとって節税や長期資産形成の鍵となる基本的かつ重要な戦略である。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">2024年の新NISA導入により、非課税枠が拡大したことで、既存の旧NISAからの切り替えや戦略的な資産入れ替えのニーズが急増している。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">個人の投資環境はライフプランに依存するため、一般的なQ&Aは参考情報としつつ、自身のキャッシュフローと照らし合わせた慎重な判断が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9PY0pkM1Q1UEhwRmVWaW1tbzRNcHEyTWQ1Mmpic0NuTHBBQ1JJSDNqdzdiYnphUTJIeFNOcXg1bG1HMmRkS1pDR1JFRFFDLTBtb0tncFRpZ2hhV2FnaUFDdnJmZi1Pdm8?oc=5" target="_blank">東京為替：ドル・円は161円69銭付近、日銀利上げ後も円買い限定的 執筆 Fisco - Investing.com - FX | 株式市場 | ファイナンス | 金融ニュース</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-21 00:04 | 🏢 配信元: <b>Investing.com - FX | 株式市場 | ファイナンス | 金融ニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">日銀による利上げは通常「円高要因」とされるが、金利差が依然として縮まらない場合や、景気後退懸念がある場合は、期待ほど円買いが進まないことがある。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">過去、日銀の政策決定会合後に「材料出尽くし」として逆に円安が進行するケースが散見されており、市場心理の乖離が顕著になっている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">ファンダメンタルズ（金利差）と市場のポジショニング（投機筋の動向）が一致しない状況下では、テクニカルな水準が市場の意識を支配しやすくなります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiVEFVX3lxTE5lblRzVTRJTktvSFhWcE9TMkppd3ZGSW9HUFc1bWtSeWh5Q0tiNjhENmZCN1NSeDZIYi1HNXVRVXlfLThoeGFvMmNRbGU0cDlCbWNsNQ?oc=5" target="_blank">為替相場 ２１日（日本時間 ９時） - 中日新聞Web</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-20 23:50 | 🏢 配信元: <b>中日新聞Web</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">為替相場の毎日の数値は、輸出入企業にとっての原価や、投資家にとっての評価額を決定する最も重要な指標である。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">グローバル経済において、ドルは基軸通貨として全ての通貨の基準となっており、その変動は国際的な資産価格のインフレ・デフレに直接影響する。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">日々のニュースで報じられるレートは市場の「スナップショット」に過ぎず、中長期的なトレンドを判断するには移動平均線などの時間軸が必要になります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMihwFBVV95cUxOV29YdWJDMkJyRDU2SzdGTDFQbER4clFUUXFDLS1xVnF1aVBwUWJnZm5lQnk4WDgzczFoZGRTMUFaSEs2eU9JdnpuVEFMNEszS3RfcF93b3FVck40cTI5RHhqZG1YeElJOGkzRXJEclRoSDBra29JRElFVzVTRGNTMXNma1luMmM?oc=5" target="_blank">18日の米株式市場、中国ネット・IT株は軒並み高(トレーダーズ・ウェブ) - Yahoo!ファイナンス</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-20 23:44 | 🏢 配信元: <b>Yahoo!ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">中国のネット・IT株は、中国政府による規制動向や経済政策に極めて敏感に反応する。米株市場に上場する中国銘柄はグローバル資金の動向を映す鏡となる。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">中国経済の減速や地政学リスクにより、一時は投資家離れが深刻だったが、中国当局による景気刺激策が打ち出されるたびに乱高下を繰り返している。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">これらの銘柄は、企業業績よりも「政治的なニュース」で価格が動く性質が強いため、ファンダメンタルズ分析だけでなくカントリーリスクの評価が必須です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiSEFVX3lxTE11dWxmX0FEaXIwRVNSMk9OZWliU3FzNW1mTlVKeEhPajlwb3N6eDF0TU94SHA4V0pldVA1SjhwUGRZZm9xRm5IWA?oc=5" target="_blank">通貨別短期トレンド一覧 - みんかぶ FX/為替</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-20 23:20 | 🏢 配信元: <b>みんかぶ FX/為替</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">通貨別トレンド一覧は、テクニカル指標を用いてトレンドの強弱を可視化するもの。FXトレーダーや為替リスクを持つ企業にとって、現状認識の基本となるデータ。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">為替市場は、通貨強弱判定ツールやピボット分析などが普及したことで、短期的なトレード戦略を組み立てる手法が一般化している。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">機械的なテクニカル分析は有効だが、突発的な中央銀行の政策転換や地政学リスクには対応できないため、注意が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiY0FVX3lxTE5tX3JHeWYtMVZ6TkF2UmtVTlQ0cE5KeFhVYUVnVnhhSkFiM0dxa3ZWZlRRUFZLbW9Zb1prQ2hrcXJMcUZueTFOc0UwT1pmWEJQdzcyQ2NsMFFkVFhkaFhLb3JkNA?oc=5" target="_blank">FX/為替「ドル/円今日の見通し｜日銀利上げでも円買い続かず 162円再挑戦へ」 外為どっとコム トゥデイ 2026年12月21日号 - 外為どっとコム</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-20 23:20 | 🏢 配信元: <b>外為どっとコム</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">162円という水準は、過去の介入警戒域や心理的防衛ラインとして市場が注視しているポイントである。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">日銀の利上げにもかかわらず円安が止まらない状況は、国内の金利引き上げペースが「実質金利」をプラスにするほど強気ではない、と市場が判断していることを示している。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「円買い続かず」という市場の反応は、円安の根深さを物語っており、金融当局がこれ以上どのような手段で円安を抑制できるのかという政策的限界も問われています。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiSEFVX3lxTFBNVk1qcV81dHBUTzJtNld3VUExT1RTaEs2b2RIVmVPMlpuaUJHY1ZINWNHSVdnOWM5WHN5MG9Ka1JsWlBTZXl2Ug?oc=5" target="_blank">東京市場 ピボット分析（主要国通貨） - みんかぶ FX/為替</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-20 23:01 | 🏢 配信元: <b>みんかぶ FX/為替</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ピボット分析とは、前日の価格データから当日の支持線（サポート）と抵抗線（レジスタンス）を算出する手法。短期トレーダーの売買の目安として世界中で利用されている。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">為替市場では、多くのアルゴリズム取引がピボット水準に基づいて注文を出しているため、計算通りに反発・反落することが多く、自律的に機能する側面がある。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">あくまで過去の値動きに基づく確率的な目安であり、重要イベント（米雇用統計や政策金利発表）の前にはピボット水準が簡単に突破されるリスクがあることに注意が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                </div>
+            </div>
+            
+        <!-- ✨ フローティング目安箱 -->
+        <div class="feedback-btn" onclick="toggleFeedback()">💬</div>
+        <div class="feedback-modal" id="feedbackModal">
+            <h3>💡 ご意見・ご要望（目安箱）</h3>
+            <textarea id="feedbackText" placeholder="ここをもっとこうしてほしい！追加してほしい機能！など、なんでも教えてね。"></textarea>
+            <button onclick="submitFeedback()">送信する 🚀</button>
+        </div>
+        <script>
+        function toggleFeedback() {
+            document.getElementById('feedbackModal').classList.toggle('active');
+        }
+        function submitFeedback() {
+            const text = document.getElementById('feedbackText').value;
+            if(!text.trim()) return alert("メッセージを入力してね！");
+            
+            const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSfckD_xXB-UFb-Zv2FTGAq6PlmUVdCz7Ok-v1Fgm8aClBaYfA/formResponse";
+            const entryId = "entry.565392953";
+            
+            const formData = new FormData();
+            formData.append(entryId, text);
+            
+            // ボタンを「送信中...⏳」にして無効化するオシャレ演出
+            const btn = document.querySelector('.feedback-modal button');
+            const originalText = btn.innerText;
+            btn.innerText = "送信中...⏳";
+            btn.disabled = true;
+            
+            fetch(formUrl, {
+                method: "POST",
+                body: formData,
+                mode: "no-cors"
+            }).then(() => {
+                alert("貴重なご意見ありがとう！\nスプレッドシートへしっかり届けたよ！");
+                document.getElementById('feedbackText').value = "";
+                toggleFeedback();
+            }).catch((err) => {
+                alert("送信中にエラーが発生しちゃった。ネットワーク状況などを確認してみてね！");
+            }).finally(() => {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            });
+        }
+        </script>
+    
+        </body>
+        </html>
+        
