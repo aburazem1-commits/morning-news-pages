@@ -1,0 +1,480 @@
+
+        <!DOCTYPE html>
+        <html lang="ja">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>ガジェット - Morning AI Briefing</title>
+            <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+            
+        <style>
+            :root {
+                --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+                --card-bg: rgba(255, 255, 255, 0.03);
+                --card-border: rgba(255, 255, 255, 0.08);
+                --text-main: #f8fafc;
+                --text-muted: #94a3b8;
+                --accent-color: #38bdf8;
+                --accent-gradient: linear-gradient(90deg, #38bdf8, #818cf8);
+            }
+            body { margin: 0; padding: 0; background: var(--bg-gradient); color: var(--text-main); font-family: 'Outfit', 'Noto Sans JP', sans-serif; min-height: 100vh; }
+            .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+            header { text-align: center; margin-bottom: 60px; animation: fadeInDown 0.8s ease-out; }
+            h1 { font-size: 3rem; font-weight: 800; margin: 0; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; }
+            .subtitle { color: var(--text-muted); font-size: 1.1rem; margin-top: 10px; }
+            
+            /* 基本グリッド（個別ページの記事一覧用） */
+            .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 30px; }
+            
+            /* ポータルページ専用のグリッド（PCではカードを中央に寄せて大きく見せる） */
+            .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 30px; max-width: 1000px; margin: 0 auto; }
+            
+            .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 30px; backdrop-filter: blur(10px); transition: transform 0.3s ease, box-shadow 0.3s ease; display: flex; flex-direction: column; text-decoration: none; color: var(--text-main); }
+            .card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5); border-color: rgba(56, 189, 248, 0.3); }
+            .portal-card-title { font-size: 1.8rem; font-weight: 700; margin-bottom: 10px; color: var(--accent-color); }
+            .portal-card-count { font-size: 1rem; color: var(--text-muted); }
+            .article-title { font-size: 1.3rem; font-weight: 600; margin: 0 0 15px 0; line-height: 1.5; }
+            .article-title a { color: var(--text-main); text-decoration: none; transition: color 0.2s; }
+            .article-title a:hover { color: var(--accent-color); }
+            .ai-section { background: rgba(0, 0, 0, 0.2); border-radius: 12px; padding: 20px; margin-top: 15px; border-left: 4px solid var(--accent-color); }
+            .ai-label { font-size: 0.8rem; text-transform: uppercase; color: var(--accent-color); margin-bottom: 8px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+            .ai-content { font-size: 0.95rem; color: #cbd5e1; line-height: 1.6; margin-bottom: 15px; }
+            .ai-content:last-child { margin-bottom: 0; }
+            .meta { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; }
+            .back-btn { display: inline-block; padding: 12px 24px; background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text-main); text-decoration: none; margin-bottom: 30px; transition: all 0.3s; font-weight: 600; }
+            .back-btn:hover { background: rgba(255,255,255,0.1); transform: translateX(-5px); border-color: var(--accent-color); }
+            
+            /* ✨ サムネイル画像のスタイル（大きく見やすく調整） */
+            .thumbnail-icon { width: 120px; height: 120px; margin-bottom: 20px; border-radius: 25px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.1); object-fit: cover; }
+            .thumbnail-icon-small { width: 60px; height: 60px; vertical-align: middle; border-radius: 15px; margin-right: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); object-fit: cover; }
+            
+            /* ✨ レスポンシブ対応（スマホ・タブレット向け最適化） */
+            @media (max-width: 768px) {
+                .grid { grid-template-columns: 1fr; gap: 20px; }
+                .portal-grid { grid-template-columns: 1fr; gap: 20px; }
+                h1 { font-size: 2rem !important; }
+                .card { padding: 20px; }
+                .thumbnail-icon { width: 90px; height: 90px; }
+                .thumbnail-icon-small { width: 40px; height: 40px; }
+            }
+            
+            /* ✨ Newバッジのスタイル */
+            .badge-new {
+                display: inline-block;
+                background: linear-gradient(135deg, #f43f5e, #fb923c);
+                color: white;
+                font-size: 0.75rem;
+                font-weight: 800;
+                padding: 3px 8px;
+                border-radius: 12px;
+                margin-left: 10px;
+                vertical-align: middle;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                box-shadow: 0 0 10px rgba(244, 63, 94, 0.5);
+                animation: pulseBadge 2s infinite;
+            }
+            
+            /* ✨ 新着カード専用の光る演出（2.5秒でスッと消える！） */
+            .card-new-highlight {
+                animation: newCardFlash 2.5s ease-out forwards;
+            }
+
+            @keyframes pulseBadge {
+                0% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+                50% { transform: scale(1.05); box-shadow: 0 0 15px rgba(244,63,94,0.8); }
+                100% { transform: scale(1); box-shadow: 0 0 5px rgba(244,63,94,0.4); }
+            }
+
+            @keyframes newCardFlash {
+                0% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); }
+                15% { box-shadow: 0 0 30px rgba(56, 189, 248, 0.6); border-color: rgba(56, 189, 248, 1); transform: translateY(-3px); }
+                80% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.3); border-color: rgba(56, 189, 248, 0.5); transform: translateY(-1px); }
+                100% { box-shadow: 0 0 0px rgba(56, 189, 248, 0); border-color: var(--card-border); transform: translateY(0); }
+            }
+
+            /* ✨ フローティング目安箱のスタイル */
+            .feedback-btn {
+                position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px;
+                background: linear-gradient(135deg, #38bdf8, #818cf8); border-radius: 50%;
+                display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: white;
+                box-shadow: 0 5px 20px rgba(56, 189, 248, 0.4); cursor: pointer;
+                transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1000;
+            }
+            .feedback-btn:hover { transform: scale(1.1) translateY(-5px); box-shadow: 0 8px 25px rgba(56, 189, 248, 0.6); }
+
+            .feedback-modal {
+                display: none; position: fixed; bottom: 100px; right: 30px; width: 320px;
+                background: rgba(30, 41, 59, 0.95); backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 20px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); z-index: 1000;
+                animation: fadeInDown 0.3s ease-out reverse;
+            }
+            .feedback-modal.active { display: block; animation: fadeInDown 0.3s ease-out; }
+            .feedback-modal h3 { margin-top: 0; color: white; font-size: 1.2rem; margin-bottom: 15px; }
+            .feedback-modal textarea {
+                width: 100%; height: 100px; background: rgba(0, 0, 0, 0.3);
+                border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; color: white;
+                padding: 10px; font-size: 0.9rem; resize: none; margin-bottom: 15px; box-sizing: border-box;
+            }
+            .feedback-modal button {
+                width: 100%; padding: 10px; background: var(--accent-color); color: #0f172a;
+                border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background 0.2s;
+            }
+            .feedback-modal button:hover { background: white; }
+
+            @keyframes fadeInDown { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        </style>
+    
+        </head>
+        <body>
+            <div class="container">
+                <a href="index.html" class="back-btn">⬅ トップポータルへ戻る</a>
+                <header>
+                    <h1 style="font-size: 2.5rem; letter-spacing: 0; display: flex; align-items: center; justify-content: center;">
+                        <img src="../../../../../assets/images/gadget.png" class="thumbnail-icon-small" alt="ガジェット">
+                        ガジェット
+                    </h1>
+                    <div style="font-size: 1.1rem; color: var(--accent-color); margin-top: 10px; font-weight: bold;">
+                        Midday Update (2026-12-27 10:07)
+                    </div>
+                    <div class="subtitle">AIが厳選・解説する良質な最新ニュース</div>
+                </header>
+                <div class="grid" style="animation: fadeIn 1s ease-out;">
+        
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMib0FVX3lxTE1JTXpRNHhhLTdzbjMwUXlVamdDQ2ZKTkR3blpvemJMSVoxdm83SmU0TllGaUpWLS1DV3UzWkZIazJBc0V5YUtGRnZqTlBRUlNJeDJNSzB5OWZNbXYyUTEyLTE5cXVyTFRKRkRmRXlBONIBaEFVX3lxTE1JU3dtSllieW5scmctaGVMNkZRZ2hCdXFtVVRpNEYwY3hGenpNVGdDWG9KSHZUamRheUVEOVJ0b1duLURJV0JQa0duakFlOXVtNmhEcUpjZFo0Q1ZmbWV0NHJkQ1FCUVBL?oc=5" target="_blank">ダイソーで「透明なスマホの充電環境」を550円でそろえてみた　激安セットは実用に耐えるのか？：格安雑貨店のガジェットを試す - ITmedia Mobile - ITmedia</a></h3>
+                        <div class="meta">📅 2026-12-26 02:00 | 🏢 配信元: <b>ITmedia</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">安価なアクセサリやガジェットが、大手メーカーの製品と比較してどこまで実用的なのかを検証するジャンル。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">かつての100均ガジェットは「安かろう悪かろう」だったが、現在はコストパフォーマンスが著しく向上し、特定の条件下では実用レベルに達している。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「実用に耐える」の定義は人それぞれであり、長期間の使用における劣化や発熱などの安全性リスクまではカバーされていない可能性がある。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMif0FVX3lxTE5pTHNHUUZVT3BZZ3lvcVNyREZUdEYyZEt1WmxBWHAwcVJtRTR4ZnIwNVRha0lNTW54QjVUUWl0NmlfZ2M0WlFTT1Bjc1BXYmNBN0ZoVkV4VFYtZ3ZwdnRWLTZQX2twWUdndUdPZzFvUkZQS0hYWVFOZnlPYXQyNDg?oc=5" target="_blank">スマートウォッチの「健康年齢」。一喜一憂する前に知っておきたい数字の正体（ライフハッカー・ジャパン） - Yahoo!ニュース</a><span class="badge-new">New</span></h3>
+                        <div class="meta">📅 2026-12-26 22:03 | 🏢 配信元: <b>Yahoo!ニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマートウォッチが提供する健康関連数値（健康年齢、ストレススコア等）は、医療機器ではなくあくまでアルゴリズムによる推計値であるという理解。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">近年のウェアラブル端末は歩数計測から心拍変動(HRV)、血中酸素濃度など高度なバイタル測定へと進化し、メーカー各社が独自指標での可視化を競っている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「数字の信頼性」に対する過度な依存は危険です。あくまで傾向を把握するための参考値であり、体調の異変時は医療機関の診断が絶対であるというバイアスに注意してください。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card card-new-highlight" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiX0FVX3lxTE1TdzRIOFBzbHlxSi12czRGTnBrU2FpQUNIdExtVlpiQ09pN0tCM3AxaDBpSzJKWDYwSnc1UWpvNURNU2pZRktqNTMxMWN0Tl9FQ2VlNTFZN3ZuanJsWldn?oc=5" target="_blank">〈最新AIガジェット10選〉AIグラスからAI調理器まで――あなたの2027年を大きく変える優れモノを厳選 - 東洋経済オンライン</a><span class="badge-new">New</span><span class="badge-paywall" style="display: inline-block; background: #ef4444; color: white; font-size: 0.75rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">有料記事</span></h3>
+                        <div class="meta">📅 2026-12-26 20:30 | 🏢 配信元: <b>東洋経済オンライン</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">有料記事のため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">生成AI技術の急速な発展により、スマホ以外のデバイスにLLM（大規模言語モデル）を組み込む「AIネイティブデバイス」への転換期。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">2020年代初頭のウェアラブル・スマートホームブームを経て、現在はハードウェアそのものよりも「AIとの対話・最適化能力」が製品の価値基準となっている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">2027年という近い将来を想定した予測記事は、技術の進歩スピードだけでなく、ユーザーの「AIへの受容度」や「プライバシー懸念」による普及の遅延リスクも考慮が必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiXEFVX3lxTFBPLVlndjliY1FlSzJ6NjVBeFJfdHhRbk5PSXBZcWRKSHdCZ0FqbXVWeW5XV0Z1OGtWQldRVkYzVnpodFdVZ0R3UElpVzRGMXdlbHZSWV91OXpwV0x3?oc=5" target="_blank">NFCタグにスマートフォンをかざしてスタンプを取得 - 東大阪経済新聞</a></h3>
+                        <div class="meta">📅 2026-12-26 16:26 | 🏢 配信元: <b>東大阪経済新聞</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">NFC（近距離無線通信）技術は、非接触決済だけでなく、物理的な場所や物品とデジタル情報を紐付けるための汎用的なトリガーとして活用されている。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">QRコードと比較して、非接触で直接アプリやブラウザを起動できるNFCタグは、観光地やイベントのスタンプラリーでのDX（デジタルトランスフォーメーション）手段として定着しつつある。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">スタンプラリーとしての利便性は高いが、参加者にNFC対応端末の使用を強いるため、特に高齢者層などデジタルリテラシーによる参加障壁の有無を考慮すべきです。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiekFVX3lxTE1iVlZNTU5fWkF1OGNxRUNnTWZvWWVDNWI1UGFzVC1NRzIzNFlfdjdCUnpybjZGa3RKeUY3c2l1cVgyeWFodDg5WXRTYks2SGxROTF2alZ2S2ZXNU1vZ0RvWWJCUTBMNVFXZEREY0ZDcVR2LV80VWUxOFBB?oc=5" target="_blank">現代のスマートフォンは、今でもケースが必要なのでしょうか？ - Vietnam.vn</a></h3>
+                        <div class="meta">📅 2026-12-26 13:56 | 🏢 配信元: <b>Vietnam.vn</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマホの耐久性（ガラス強度・防水防塵）向上と、リセールバリュー（中古市場価値）を維持する意識の高まり。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">かつては「傷から守る」が目的だったケースが、現在は「ファッション」「落下防止」「カード収納」など多機能化・嗜好品化している。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「ケースなし派」の美学と「ケース必須派」の経済合理性には明確な正解がないため、個人のライフスタイルやスマホの利用頻度に基づいた判断が求められます。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMijAFBVV95cUxNbVhaOFhVTGVuNEk5N3dzaE9ab0taRkhTTDZkOU5jbXlfaWdEeXdzdmVpSTBKX29WY1NrZzQyU2FxQjJabHBsYkNWUUJtckE2YWVzYncwVHlMcXh4NHFPWUNiWDg0TWRzY3ZDOEdodEpGUVdjc1BfWVZXbkt1MHNjbWNHREFQSE5wQ3l6dw?oc=5" target="_blank">Oppoの400万ベトナムドン（VND）のスマートウォッチの中身は？ - Vietnam.vn</a></h3>
+                        <div class="meta">📅 2026-12-26 12:54 | 🏢 配信元: <b>Vietnam.vn</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">グローバル市場において、新興メーカーによる「低価格かつ高性能なスマートウォッチ」の台頭が激しい。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ウェアラブル端末はAppleやSamsungといった大手が先行してきたが、現在はコストパフォーマンス重視の中国系メーカーなどが市場シェアを急速に拡大している。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">低価格端末ではセンサー精度やデータのプライバシー管理能力に差がある場合が多く、安さの背景にあるトレードオフ（何が削減されているか）を確認することが重要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMic0FVX3lxTE5OMXJvX0FIaWJXVFNSVll0Tm1aYXRNOTZfNE9FM1p1cm9ERnhPdl9lMXdzQUJCcm1zaTR0cEd6N052dWZVSDNyM2ZSSkliVDRlLUNIQ3R1Zi1WaDREWGRyTXpDLWhlblZzcE0wbWxaM0Nzazg?oc=5" target="_blank">2026年のお気に入りガジェット － 4年ぶりのスマホ更新から毎日使い倒す相棒まで (natsuki) - ウインタブ</a></h3>
+                        <div class="meta">📅 2026-12-26 12:48 | 🏢 配信元: <b>ウインタブ</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマホの性能向上が飽和状態にあり、買い替えサイクルが長期化する「スマホ買い控え」の傾向。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">かつての「2年縛り」による定期的な買い替え文化から、OSアップデートの長期保証により「同じ端末を4〜5年使う」のが賢い消費行動として定着しつつある。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">個人の愛用品レビューは参考になりますが、個人の使用環境に強く依存するため、ベンチマークスコアや市場の客観評価と照らし合わせて判断することが推奨されます。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMikAFBVV95cUxPLXFMVGU1UFJIS21icnpmQUdHU0ZhaW0zSTdvWmlGY0ZjTnp0UjFxZGltanVXMTVNX2gwY0NYMWlieVE1NTVteTZyM2t0dHFOdl9zSElHbGp2SjF2Wi13akxoOXhpX2ZnZTVVTW1mc2phSm9jS3hwYWRYM3czQmFySUxySWtzaTlBenJ5N2w4Qmo?oc=5" target="_blank">サムスンの幹部が、3年経ってもスマートフォンはまだ使えると認め、買い替えが必要な人はいるのかと問いかける。 - Vietnam.vn</a></h3>
+                        <div class="meta">📅 2026-12-26 10:11 | 🏢 配信元: <b>Vietnam.vn</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">メーカー側の「買い替え促進」と「サステナビリティ（長寿命化）」の板挟み。企業のESG経営と収益モデルの矛盾。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">メーカーは長年「新機能による買い替え」を主導してきたが、市場の成熟と環境配慮の観点から、長期使用を推奨するコミュニケーションへと転換を迫られている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「まだ使える」という発言は、企業の信頼性を高めるブランディングの一環である可能性があり、収益維持のためのサービスモデル（サブスク等）への転換が同時に進行している点に注目です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiiAFBVV95cUxNMGQzOU5aZ2xBMGh6VkhtSDBRWWluZm0yQkdnNXNvaDc0MFR1SGhpX1NOTnNwV1pKVGpfUS01V0c0VHZqNWJNd0o4eDY3Ql81NXpWNDNLbDUwWVpaNzlHVUt3WHN1UlRBUXNNdEYtZEptRkl3LXJpNlRmOEZSOVRNb05PM0piWjVB?oc=5" target="_blank">2026年ベストバイ｜今年いちばん使った、本当に買ってよかったガジェット（みつ） - エキスパート - Yahoo!ニュース</a></h3>
+                        <div class="meta">📅 2026-12-26 09:48 | 🏢 配信元: <b>Yahoo!ニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">デジタル情報過多の時代において、信頼できる「キュレーション（専門家の選別）」の価値が高まっている。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">YouTubeやSNSでのレビュー文化が加速し、企業広告よりも個人が「実際に使った経験（体験談）」に基づく評価が消費行動を大きく左右するようになった。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">ベストバイ記事にはアフィリエイト報酬が絡むケースが多いため、推奨理由が論理的か、あるいは単なる宣伝なのかを見極めるリテラシーが必要です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiXEFVX3lxTFBiSGhjNlFzUzhjS1FMUTd2eEU0THJxZ0FjUGlPX2NxXzduRVh2aGVHS2w4QjFJTEh3X0xrMHRVbldRUGVxbVhtLVhhY2VQQmZydG1fYldQbDRNZ0J6?oc=5" target="_blank">【マウスなしでいける？】Keychron Orca echo レビュー｜左右に分かれるトラックボール付きキーボード - https://ggc-japan.com/</a></h3>
+                        <div class="meta">📅 2026-12-26 08:31 | 🏢 配信元: <b>https://ggc-japan.com/</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">デスクワーク環境の改善（エルゴノミクス）への関心と、マウス操作からの解放を目指す特殊キーボードの需要。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">長時間のPC作業による手首の痛みや肩こりを解消するため、分離型キーボードやトラックボール内蔵モデルは、エンジニアを中心にニッチな市場を形成している。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">特殊なインターフェースは学習コストが非常に高いです。生産性向上の前に、身体に慣れるまでの「習熟期間」という見えないコストを考慮する必要があります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMif0FVX3lxTE5nZ2psSGNEU2F2M0FlVE95bU1kYTh2Y28yTGw4RzA1TnhhZTlZOE1UVTFLeUNzbGlxM1pJSnl0bWNESUdWemhoVURpcDctTXNGYWJMZXNULWNvRUEycm9WMmluc3NYUFBwTWFKMGlCb01ZWG9QaEhmc3JPa291eDg?oc=5" target="_blank">長野県松本市の店で3人組の男が男性2人に暴行 1万円とスマートフォンを奪って立ち去る 強盗致傷事件として捜査 - Yahoo!ニュース</a></h3>
+                        <div class="meta">📅 2026-12-26 08:11 | 🏢 配信元: <b>Yahoo!ニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマートフォンには個人情報や決済機能が集中しており、強盗犯罪の標的となりやすい側面がある。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマホが生活基盤（電子マネー・ID機能）となったことで、単なる端末ではなく「資産そのもの」として認識され、盗難被害のリスクが高まっている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">ガジェットの機能性だけでなく、セキュリティリスク（紛失・盗難時のデータ保護）に対する意識を、現代のビジネスパーソンは常に持つ必要があります。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiXEFVX3lxTE15QTZKbEIyaGlIRGExX2Q3LVBKOHY0TG56b0MwdUMwZ083MW9nVHo1T09KZTBlTnBIS3lSQ05zOG1KVDJ0c0VoMWhsNVVsV09WSUlOUHhKSS1wSUNl?oc=5" target="_blank">血圧が測れるスマートウォッチ「HUAWEI WATCH D3」、先行販売5日で1億円突破 - マイナビニュース</a></h3>
+                        <div class="meta">📅 2026-12-26 05:32 | 🏢 配信元: <b>マイナビニュース</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ヘルスケア市場における「パーソナルデータのモニタリング」への強い関心。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">血圧測定機能を搭載するウェアラブル端末は技術的難易度が高く、HUAWEIのような先行企業が先行販売で成功を収めることで、市場の標準になりつつある。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">先行販売の売上は注目度の高さを示しますが、実際の医療的な実用性や、経年劣化による測定精度の安定性については、長期レビューを待つのが賢明です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMidEFVX3lxTFBkQmpiblpiZE1ucE9ULW5KWmI1VnFsWmhOdnQxZEFWUkZ5WHhDQ0FzYjk3ci1lZDQ1a3BNNjI5bGdENi13a092ZmFnbTFmdVBVZ1FleGJxWDktNFhXUVEtR2RGbFRtRXFISHFZN3owU2xfVGxi?oc=5" target="_blank">Huawei、折りたたまない「横に広い」スマートフォンを来年1月公開…初期出荷台数は最大200万台 - BigGo ファイナンス</a></h3>
+                        <div class="meta">📅 2026-12-26 05:05 | 🏢 配信元: <b>BigGo ファイナンス</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">折りたたみスマホ市場の拡大と、その中で新たな形状（横長）を模索するメーカーの差異化戦略。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">従来の「折りたたみ」は画面の畳み込みによる携帯性向上を重視していたが、現在は「画面を広げた際のアスペクト比」など、UI体験への最適化へとシフトしている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">初期出荷台数の発表はメーカーの強気な姿勢を示しますが、普及するかどうかは、専用アプリの対応状況という「エコシステム」に依存します。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMiTkFVX3lxTE9TbDhiNmdRTFY4c0lWWENsQ1VfMmV6MzlocjBZQ1J5UkthaVVDdjlBNTdtMFRQdFJma2JRMi1pSU5mNHZ2bk1kNUhGLUpJZw?oc=5" target="_blank">Amazonの冬ギフトSALE期間中に値下がりしたスマートウォッチ21モデル 最大40%オフ - スマートウォッチライフ</a></h3>
+                        <div class="meta">📅 2026-12-26 02:16 | 🏢 配信元: <b>スマートウォッチライフ</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">ECサイトの大型セールにおける「在庫処分」と「新モデル投入前の駆け込み」のメカニズム。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">スマートウォッチ市場はモデルチェンジが早く、半年〜1年単位で新旧入れ替えが行われるため、セール時には型落ちモデルが大幅に値下げされるのが定石となっている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">「最大40%オフ」という数字だけに惑わされず、そのモデルが最新のOSアップデートを今後も継続して受けられるか（サポート終了時期）を確認することが経済的です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                    <div class="card" style="cursor: default;">
+                        <h3 class="article-title"><a href="https://news.google.com/rss/articles/CBMia0FVX3lxTE9qdGFiUFp6XzRWUGVGZnhtWmo5OG9nY0RYanJIQWk0cjB0cmZZeGgweGRyRUVMaDdUVHd3NkJITE9MVGxUaUthU2Flay0xYVBTdFl4ZzhQMzNsVGp2enFmbE12TG5vcUVyWXFj?oc=5" target="_blank">バッグの中で小物が迷子にならない エレコムのガジェットポーチで1つに集約 - HOW TO CHOOSE - 日刊mono通信 - 日刊スポーツ</a></h3>
+                        <div class="meta">📅 2026-12-26 11:00 | 🏢 配信元: <b>日刊スポーツ</b></div>
+                        
+                        <div class="ai-section">
+                            <div class="ai-label">📝 AI 要約</div>
+                            <div class="ai-content">本文取得エラーのため要約なし</div>
+                            <div class="ai-label">✨ 前提知識(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">モバイルワークの増加に伴い、周辺機器（充電器、ケーブル、イヤホン等）が増加し、持ち運びの最適化が求められている。</div>
+                            <div class="ai-label">📜 これまでの経緯(created by gemini-3.1-flash-lite)</div>
+                            <div class="ai-content">「ガジェットポーチ」という製品群は、単なる収納から「作業開始までの時間を短縮する効率ツール」として再定義されている。</div>
+                            
+                            <div class="ai-label">👁️ AI ワンポイント</div>
+                            <div class="ai-content">ポーチの機能性は「中に入れる機器のサイズ・形状」に依存します。汎用性を売りにする製品でも、自分の持ち物と適合するか、サイズ実測値の確認が不可欠です。</div>
+                
+                        </div>
+                
+                    </div>
+            
+                </div>
+            </div>
+            
+        <!-- ✨ フローティング目安箱 -->
+        <div class="feedback-btn" onclick="toggleFeedback()">💬</div>
+        <div class="feedback-modal" id="feedbackModal">
+            <h3>💡 ご意見・ご要望（目安箱）</h3>
+            <textarea id="feedbackText" placeholder="ここをもっとこうしてほしい！追加してほしい機能！など、なんでも教えてね。"></textarea>
+            <button onclick="submitFeedback()">送信する 🚀</button>
+        </div>
+        <script>
+        function toggleFeedback() {
+            document.getElementById('feedbackModal').classList.toggle('active');
+        }
+        function submitFeedback() {
+            const text = document.getElementById('feedbackText').value;
+            if(!text.trim()) return alert("メッセージを入力してね！");
+            
+            const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSfckD_xXB-UFb-Zv2FTGAq6PlmUVdCz7Ok-v1Fgm8aClBaYfA/formResponse";
+            const entryId = "entry.565392953";
+            
+            const formData = new FormData();
+            formData.append(entryId, text);
+            
+            // ボタンを「送信中...⏳」にして無効化するオシャレ演出
+            const btn = document.querySelector('.feedback-modal button');
+            const originalText = btn.innerText;
+            btn.innerText = "送信中...⏳";
+            btn.disabled = true;
+            
+            fetch(formUrl, {
+                method: "POST",
+                body: formData,
+                mode: "no-cors"
+            }).then(() => {
+                alert("貴重なご意見ありがとう！\nスプレッドシートへしっかり届けたよ！");
+                document.getElementById('feedbackText').value = "";
+                toggleFeedback();
+            }).catch((err) => {
+                alert("送信中にエラーが発生しちゃった。ネットワーク状況などを確認してみてね！");
+            }).finally(() => {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            });
+        }
+        </script>
+    
+        </body>
+        </html>
+        
